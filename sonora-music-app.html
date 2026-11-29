@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#09080c" />
+  <title>Sonora — Müzik seninle</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+    :root {
+      --bg: #09080c;
+      --panel: #151219;
+      --panel-2: #1c1821;
+      --panel-3: #25212b;
+      --text: #f7f4fa;
+      --muted: #9a929f;
+      --muted-2: #6f6875;
+      --purple: #a64dff;
+      --purple-2: #7b2de2;
+      --line: rgba(255,255,255,.07);
+      --sidebar-width: 88px;
+      --player-height: 84px;
+      font-family: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); scroll-behavior: smooth; }
+    body { margin: 0; min-width: 320px; background: var(--bg); color: var(--text); }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .app { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 30; width: var(--sidebar-width);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 20px 10px calc(var(--player-height) + 18px); background: #151219;
+      border-right: 1px solid rgba(255,255,255,.035);
+    }
+    .brand-mark { width: 38px; height: 38px; display:grid; place-items:center; margin-bottom: 24px; border-radius: 13px; background: linear-gradient(145deg,#c76bff,#812de8); box-shadow: 0 8px 24px #822de844; }
+    .brand-mark svg { width: 23px; height: 23px; }
+    .nav-btn {
+      width: 66px; min-height: 58px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:5px;
+      border:0; border-radius:12px; color:var(--muted); background:transparent; cursor:pointer; transition:.18s ease;
+    }
+    .nav-btn svg { width:20px; height:20px; stroke:currentColor; }
+    .nav-btn span { font-size:10px; line-height:1; }
+    .nav-btn:hover { color:var(--text); background:#ffffff0a; }
+    .nav-btn.active { color:#d9aaff; background:rgba(166,77,255,.22); }
+    .nav-btn.active svg { stroke-width:2.5; }
+    .sidebar-spacer { flex:1; }
+    .sidebar-premium { color:#d0a3ff; }
+    .main { margin-left:var(--sidebar-width); padding:0 34px calc(var(--player-height) + 34px); max-width:1800px; }
+    .topbar { height:78px; display:flex; align-items:center; gap:24px; position:sticky; top:0; z-index:20; background:linear-gradient(180deg,var(--bg) 72%,rgba(9,8,12,0)); }
+    .page-title { font-size:25px; font-weight:800; letter-spacing:-.8px; margin:0; white-space:nowrap; }
+    .search-box { width:min(470px,43vw); margin-left:auto; position:relative; }
+    .search-box svg { position:absolute; left:16px; top:50%; transform:translateY(-50%); width:18px; color:var(--muted); }
+    .search-box input { width:100%; height:43px; padding:0 18px 0 45px; border:1px solid transparent; outline:0; color:var(--text); background:#201c25; border-radius:24px; transition:.2s; }
+    .search-box input:focus { border-color:#9f48ed88; background:#26202d; }
+    .profile { width:36px; height:36px; flex:0 0 36px; display:grid; place-items:center; border-radius:50%; color:#ead7ff; font-weight:700; font-size:13px; background:linear-gradient(145deg,#6e2bb5,#d45ea8); border:2px solid #ffffff18; }
+    .content { max-width:1450px; margin:0 auto; }
+    .section { margin:22px 0 34px; }
+    .section-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:15px; }
+    .section-head h2 { font-size:17px; margin:0; font-weight:800; letter-spacing:-.25px; }
+    .section-head p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+    .see-all { color:#c28aff; border:0; background:none; font-size:12px; cursor:pointer; }
+    .see-all:hover { color:#e4c5ff; }
+    .artists { display:flex; gap:22px; overflow:auto; padding:3px 2px 5px; scrollbar-width:none; }
+    .artists::-webkit-scrollbar,.rail::-webkit-scrollbar { display:none; }
+    .artist { flex:0 0 92px; width:92px; border:0; background:none; padding:0; text-align:center; cursor:pointer; }
+    .artist-art { width:78px; height:78px; margin:0 auto 8px; border-radius:50%; overflow:hidden; display:grid; place-items:center; border:1px solid #ffffff18; box-shadow:0 8px 24px #0007; font-size:28px; font-weight:800; color:#fff; position:relative; }
+    .artist-art:after { content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 -24px 30px #0004; }
+    .artist-name { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px; font-weight:700; }
+    .artist:hover .artist-art { transform:scale(1.04); }
+    .suggestion-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .suggestion {
+      display:flex; align-items:center; min-width:0; height:68px; border:1px solid #ffffff05; border-radius:9px;
+      overflow:hidden; background:#1c1821; text-align:left; padding:0; cursor:pointer; transition:.18s;
+    }
+    .suggestion:hover,.playlist-card:hover,.mix-card:hover,.category:hover { background:#27212e; transform:translateY(-2px); }
+    .suggestion .cover { width:68px; height:68px; border-radius:0; flex:0 0 68px; }
+    .suggestion-copy { min-width:0; padding:0 14px; }
+    .suggestion-copy strong { display:block; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .suggestion-copy small { display:block; color:var(--muted); font-size:11px; margin-top:3px; }
+    .rail { display:flex; gap:15px; overflow-x:auto; padding:2px 2px 8px; scrollbar-width:none; scroll-snap-type:x proximity; }
+    .mix-card { flex:0 0 186px; width:186px; border:0; padding:0; background:none; text-align:left; cursor:pointer; border-radius:12px; transition:.18s; scroll-snap-align:start; }
+    .mix-art { height:176px; width:100%; border-radius:10px; overflow:hidden; position:relative; display:flex; align-items:flex-end; padding:12px; box-shadow:inset 0 -65px 55px #0008; }
+    .mix-art .mix-label { position:relative; z-index:2; font-size:18px; font-weight:800; letter-spacing:-.5px; }
+    .mix-art .play-float { position:absolute; right:12px; bottom:12px; z-index:3; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:#fff; color:#17121c; opacity:0; transform:translateY(5px); transition:.18s; }
+    .mix-card:hover .play-float { opacity:1; transform:none; }
+    .mix-info { padding:9px 2px 0; }
+    .mix-info strong { display:block; font-size:13px; }
+    .mix-info small { display:block; color:var(--muted); margin-top:3px; font-size:11px; line-height:1.45; }
+    .playlist-card { flex:0 0 190px; width:190px; border:0; background:none; text-align:left; padding:0; border-radius:10px; cursor:pointer; transition:.18s; }
+    .playlist-art { width:100%; aspect-ratio:1; border-radius:9px; overflow:hidden; display:grid; place-items:center; position:relative; box-shadow:inset 0 -55px 55px #0005; }
+    .playlist-art .big-type { font-size:clamp(22px,2.2vw,33px); font-weight:900; letter-spacing:-1.7px; text-align:center; line-height:.95; text-shadow:0 2px 10px #0007; }
+    .playlist-copy { padding:9px 2px 0; }
+    .playlist-copy strong { display:block; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .playlist-copy small { color:var(--muted); font-size:11px; }
+    .daily-card { flex:0 0 214px; width:214px; overflow:hidden; border-radius:12px; background:#24202a; }
+    .daily-art { height:144px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; position:relative; color:#141017; }
+    .daily-art b { font-size:22px; font-weight:900; letter-spacing:-1px; }
+    .daily-art span { font-size:10px; font-weight:800; letter-spacing:1px; }
+    .daily-art .faces { display:flex; align-items:center; }
+    .face { width:38px; height:38px; border:2px solid #ffffffa8; border-radius:50%; display:grid; place-items:center; margin-right:-7px; font-size:13px; color:white; }
+    .daily-copy { padding:9px 11px 12px; font-size:11px; color:var(--muted); }
+    .category-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; }
+    .category { min-height:88px; display:flex; align-items:center; justify-content:space-between; overflow:hidden; padding:12px 12px 12px 16px; border:1px solid #ffffff08; border-radius:11px; background:#1b1720; cursor:pointer; transition:.18s; text-align:left; }
+    .category span { font-weight:700; font-size:13px; max-width:58%; }
+    .category-art { width:68px; height:62px; border-radius:7px; display:grid; place-items:center; font-size:25px; box-shadow:inset 0 -18px 20px #0003; }
+    .view { display:none; animation:fadein .24s ease; }
+    .view.active { display:block; }
+    @keyframes fadein { from { opacity:0; transform:translateY(5px);} to {opacity:1;transform:none;} }
+    .empty-state { text-align:center; padding:70px 15px; color:var(--muted); }
+    .empty-state strong { display:block; color:var(--text); font-size:20px; margin-bottom:8px; }
+    .search-results { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; }
+    .result-row { display:flex; align-items:center; gap:12px; min-width:0; padding:9px; border-radius:9px; background:#19151d; cursor:pointer; border:0; text-align:left; }
+    .result-row:hover { background:#28212e; }
+    .result-row .cover { width:54px; height:54px; flex:0 0 54px; border-radius:6px; }
+    .result-text { min-width:0; flex:1; }
+    .result-text strong,.result-text small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    .result-text strong { font-size:13px; }
+    .result-text small { color:var(--muted); font-size:11px; margin-top:4px; }
+    .like-btn { border:0; background:transparent; color:var(--muted); padding:8px; cursor:pointer; font-size:18px; }
+    .like-btn.liked { color:#d28aff; }
+    .library-tools { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+    .chip { border:1px solid #ffffff18; background:#1c1821; border-radius:24px; color:var(--muted); padding:8px 14px; font-size:12px; cursor:pointer; }
+    .chip.active { color:#fff; border-color:#a64dff88; background:#8a35d933; }
+    .player {
+      height:var(--player-height); position:fixed; z-index:40; bottom:0; left:var(--sidebar-width); right:0;
+      display:grid; grid-template-columns:minmax(190px,1fr) minmax(250px,1.3fr) minmax(190px,1fr); align-items:center; gap:22px;
+      padding:10px 25px; border-top:1px solid #ffffff12; background:rgba(20,17,24,.96); backdrop-filter:blur(18px);
+    }
+    .now-playing { min-width:0; display:flex; align-items:center; gap:12px; }
+    .now-playing .cover { width:54px; height:54px; flex:0 0 54px; border-radius:6px; }
+    .track-meta { min-width:0; }
+    .track-meta strong,.track-meta small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    .track-meta strong { font-size:12px; }
+    .track-meta small { margin-top:4px; color:var(--muted); font-size:11px; }
+    .player-actions { display:flex; justify-content:center; align-items:center; gap:19px; }
+    .control { display:grid; place-items:center; width:30px; height:30px; border:0; padding:0; background:transparent; color:#c7c0cc; cursor:pointer; }
+    .control svg { width:18px; height:18px; }
+    .control.primary { width:38px; height:38px; border-radius:50%; background:#fff; color:#17121d; }
+    .control.primary svg { width:17px; height:17px; }
+    .control:hover { color:#fff; }
+    .control.primary:hover { transform:scale(1.05); color:#17121d; }
+    .progress-wrap { display:flex; align-items:center; gap:9px; margin-top:5px; color:var(--muted-2); font-size:9px; }
+    .progress { height:4px; border-radius:5px; background:#514a57; flex:1; overflow:hidden; cursor:pointer; }
+    .progress-fill { height:100%; width:23%; background:#c58bff; border-radius:5px; }
+    .player-right { display:flex; justify-content:flex-end; align-items:center; gap:15px; color:var(--muted); }
+    .volume { width:92px; accent-color:#bd7cff; }
+    .mobile-brand { display:none; }
+    .toast { position:fixed; left:50%; bottom:calc(var(--player-height) + 18px); z-index:60; transform:translate(-50%,12px); opacity:0; pointer-events:none; padding:10px 15px; border:1px solid #ffffff18; border-radius:10px; background:#28212f; color:#f6efff; font-size:12px; box-shadow:0 10px 35px #0008; transition:.22s; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .cover { display:grid; place-items:center; position:relative; overflow:hidden; color:white; font-weight:900; text-shadow:0 2px 8px #0008; }
+    .cover::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,transparent 15%,#0003 100%); }
+    .cover em { position:relative; font-style:normal; font-size:23px; letter-spacing:-1px; }
+    .gradient-1 { background:radial-gradient(circle at 24% 22%,#ffcc78,transparent 25%),linear-gradient(135deg,#be4b31,#421b54 70%); }
+    .gradient-2 { background:radial-gradient(circle at 72% 25%,#d8edff,transparent 23%),linear-gradient(135deg,#102c4e,#42778c 55%,#17101f); }
+    .gradient-3 { background:radial-gradient(circle at 40% 30%,#ff88bd,transparent 27%),linear-gradient(135deg,#3b1648,#ad477c 58%,#25112b); }
+    .gradient-4 { background:radial-gradient(circle at 70% 28%,#b9ffb0,transparent 25%),linear-gradient(135deg,#0d5444,#1a2635 65%,#0a1117); }
+    .gradient-5 { background:radial-gradient(circle at 30% 25%,#fff7a4,transparent 22%),linear-gradient(135deg,#e38a32,#9f3151 52%,#311b43); }
+    .gradient-6 { background:radial-gradient(circle at 67% 23%,#b2a3ff,transparent 25%),linear-gradient(135deg,#302466,#a34dc6 57%,#1b1738); }
+    .gradient-7 { background:radial-gradient(circle at 40% 22%,#8ffff0,transparent 24%),linear-gradient(135deg,#063d4e,#137c7b 50%,#111d35); }
+    .gradient-8 { background:radial-gradient(circle at 70% 20%,#ffb1a6,transparent 22%),linear-gradient(135deg,#6e1f26,#d85e43 56%,#391b29); }
+    .gradient-9 { background:radial-gradient(circle at 30% 25%,#f0c6ff,transparent 22%),linear-gradient(135deg,#28144f,#5a45ab 55%,#20142c); }
+    .gradient-10 { background:radial-gradient(circle at 70% 20%,#fff,transparent 20%),linear-gradient(135deg,#2d3439,#69747a 55%,#141719); }
+    @media (min-width:1500px) { .main { padding-left:48px; padding-right:48px; } .mix-card { flex-basis:205px; width:205px; } .mix-art { height:190px; } }
+    @media (max-width:900px) {
+      .main { padding-left:23px; padding-right:23px; }
+      .player { grid-template-columns:minmax(150px,1fr) minmax(180px,1fr); }
+      .player-right { display:none; }
+      .category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .mix-card { flex-basis:165px; width:165px; }
+      .mix-art { height:156px; }
+    }
+    @media (max-width:620px) {
+      :root { --sidebar-width:0px; --player-height:72px; }
+      .sidebar { inset:auto 0 0; width:100%; height:66px; padding:5px 7px 7px; flex-direction:row; justify-content:space-around; gap:2px; border-right:0; border-top:1px solid #ffffff10; background:#17131b; }
+      .brand-mark,.sidebar-spacer { display:none; }
+      .nav-btn { width:19%; min-height:52px; gap:3px; border-radius:9px; }
+      .nav-btn svg { width:19px; height:19px; }
+      .nav-btn span { font-size:9px; }
+      .sidebar-premium { display:none; }
+      .main { margin:0; padding:0 15px calc(var(--player-height) + 74px); }
+      .topbar { height:62px; gap:10px; background:linear-gradient(180deg,var(--bg) 78%,transparent); }
+      .page-title { font-size:21px; }
+      .search-box { width:auto; flex:1; margin-left:auto; }
+      .search-box input { height:37px; font-size:12px; padding-left:38px; }
+      .search-box svg { left:13px; width:16px; }
+      .profile { width:31px; height:31px; flex-basis:31px; font-size:11px; }
+      .section { margin:18px 0 27px; }
+      .section-head { margin-bottom:12px; }
+      .section-head h2 { font-size:15px; }
+      .artists { gap:14px; }
+      .artist { flex-basis:73px; width:73px; }
+      .artist-art { width:64px; height:64px; font-size:23px; }
+      .artist-name { font-size:11px; }
+      .suggestion-grid { gap:7px; }
+      .suggestion { height:56px; }
+      .suggestion .cover { width:56px; height:56px; flex-basis:56px; }
+      .suggestion-copy { padding:0 8px; }
+      .suggestion-copy strong { font-size:11px; }
+      .suggestion-copy small { font-size:10px; }
+      .rail { gap:11px; margin-right:-15px; padding-right:15px; }
+      .mix-card { flex-basis:142px; width:142px; }
+      .mix-art { height:137px; padding:9px; }
+      .mix-art .mix-label { font-size:15px; }
+      .mix-info strong,.playlist-copy strong { font-size:12px; }
+      .mix-info small,.playlist-copy small { font-size:10px; }
+      .playlist-card { flex-basis:142px; width:142px; }
+      .daily-card { flex-basis:168px; width:168px; }
+      .daily-art { height:118px; padding:10px; }
+      .daily-art b { font-size:18px; }
+      .face { width:32px; height:32px; font-size:11px; }
+      .category-grid { gap:8px; }
+      .category { min-height:70px; padding:8px 9px 8px 11px; }
+      .category span { font-size:11px; }
+      .category-art { width:52px; height:50px; font-size:20px; }
+      .player { left:0; right:0; bottom:66px; height:var(--player-height); padding:8px 13px; display:flex; gap:10px; justify-content:space-between; background:#17131df5; }
+      .now-playing { flex:1; gap:9px; }
+      .now-playing .cover { width:46px; height:46px; flex-basis:46px; }
+      .track-meta strong { font-size:11px; }
+      .track-meta small { font-size:10px; }
+      .player-actions { gap:9px; }
+      .player-actions .secondary { display:none; }
+      .control.primary { width:35px; height:35px; }
+      .toast { bottom:150px; max-width:calc(100vw - 30px); text-align:center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Ana gezinme">
+      <div class="brand-mark" aria-label="Sonora"><svg viewBox="0 0 24 24" fill="none"><path d="M3 14.5c2.1-5.2 3.7-5.2 5.7 0s3.7 5.2 5.7 0 3.7-5.2 5.7 0" stroke="white" stroke-width="2.4" stroke-linecap="round"/><path d="M3 9.5c2.1-5.2 3.7-5.2 5.7 0s3.7 5.2 5.7 0 3.7-5.2 5.7 0" stroke="white" stroke-width="2.4" stroke-linecap="round" opacity=".65"/></svg></div>
+      <button class="nav-btn active" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Ana sayfa</span></button>
+      <button class="nav-btn" data-view="discover"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.4 5.2-5.2 2.4 2.4-5.2z"/></svg><span>Keşfet</span></button>
+      <button class="nav-btn" data-view="library"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M13 8h3M13 12h3M13 16h3"/></svg><span>Kitaplık</span></button>
+      <button class="nav-btn" data-view="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span>Ara</span></button>
+      <div class="sidebar-spacer"></div>
+      <button class="nav-btn sidebar-premium" id="premiumBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 2.7 5.4 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6-4.3-4.2 6-.9z"/></svg><span>Premium</span></button>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h1 class="page-title" id="pageTitle">Ana sayfa</h1>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+          <input id="globalSearch" type="search" placeholder="Sanatçı, şarkı, çalma listesi..." autocomplete="off" aria-label="Müzik ara" />
+        </div>
+        <div class="profile" title="Profil">S</div>
+      </header>
+      <div class="content">
+        <section class="view active" id="view-home">
+          <section class="section">
+            <div class="section-head"><div><h2>En sevdiğin sanatçılar</h2></div></div>
+            <div class="artists" id="favoriteArtists"></div>
+          </section>
+          <section class="section">
+            <div class="section-head"><div><h2>Bu mikslerin ilham kaynağı...</h2><p>Favorilerine benzer yeni parçalar keşfet</p></div><button class="see-all" data-go="discover">Tümünü gör →</button></div>
+            <div class="suggestion-grid" id="suggestions"></div>
+          </section>
+          <section class="section">
+            <div class="section-head"><div><h2>Senin için sanatçı miksleri</h2></div><button class="see-all" data-go="discover">Daha fazlası →</button></div>
+            <div class="rail" id="mixes"></div>
+          </section>
+          <section class="section">
+            <div class="section-head"><div><h2>Çalma listelerin</h2></div><button class="see-all" data-go="library">Kitaplığa git →</button></div>
+            <div class="rail" id="playlists"></div>
+          </section>
+          <section class="section">
+            <div class="section-head"><div><h2>Senin için hazırlandı</h2></div><button class="see-all" data-go="discover">Tümünü gör →</button></div>
+            <div class="rail" id="dailyMixes"></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-discover">
+          <section class="section"><div class="section-head"><div><h2>Ruh haline göre keşfet</h2><p>Bugün hangi ses sana eşlik etsin?</p></div></div><div class="category-grid" id="categories"></div></section>
+          <section class="section"><div class="section-head"><div><h2>Öne çıkan miksler</h2></div></div><div class="rail" id="discoverMixes"></div></section>
+        </section>
+
+        <section class="view" id="view-library">
+          <section class="section">
+            <div class="section-head"><div><h2>Kitaplığın</h2><p>Kaydettiklerin ve sana özel koleksiyonların</p></div></div>
+            <div class="library-tools"><button class="chip active" data-library-filter="all">Tümü</button><button class="chip" data-library-filter="playlist">Çalma listeleri</button><button class="chip" data-library-filter="liked">Beğenilenler</button></div>
+            <div class="rail" id="libraryPlaylists"></div>
+          </section>
+          <section class="section"><div class="section-head"><div><h2>Beğendiğin parçalar</h2></div></div><div class="search-results" id="likedSongs"></div></section>
+        </section>
+
+        <section class="view" id="view-search">
+          <section class="section"><div class="section-head"><div><h2>Ara</h2><p>Şarkı, sanatçı veya çalma listesi bul</p></div></div><div class="library-tools" id="searchChips"><button class="chip active" data-search-filter="all">Tümü</button><button class="chip" data-search-filter="song">Şarkılar</button><button class="chip" data-search-filter="artist">Sanatçılar</button><button class="chip" data-search-filter="playlist">Listeler</button></div><div class="search-results" id="searchResults"></div></section>
+        </section>
+      </div>
+    </main>
+
+    <footer class="player" aria-label="Müzik oynatıcı">
+      <div class="now-playing"><div class="cover gradient-2" id="playerCover"><em>NO</em></div><div class="track-meta"><strong id="playerTitle">Geceye doğru</strong><small id="playerArtist">Sonora seçkisi</small></div><button class="like-btn" id="playerLike" aria-label="Beğen">♡</button></div>
+      <div>
+        <div class="player-actions">
+          <button class="control secondary" id="shuffleBtn" title="Karıştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+          <button class="control secondary" id="prevBtn" title="Önceki"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM19 6v12l-9-6z"/></svg></button>
+          <button class="control primary" id="playBtn" title="Oynat"><svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="m8 5 11 7-11 7z"/></svg></button>
+          <button class="control secondary" id="nextBtn" title="Sonraki"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM5 6v12l9-6z"/></svg></button>
+          <button class="control secondary" id="repeatBtn" title="Tekrarla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></button>
+        </div>
+        <div class="progress-wrap"><span id="elapsed">0:00</span><div class="progress" id="progressBar"><div class="progress-fill" id="progressFill"></div></div><span id="duration">3:24</span></div>
+      </div>
+      <div class="player-right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l5 4V5L8 9zM17 9a5 5 0 0 1 0 6M19 5a10 10 0 0 1 0 14"/></svg><input class="volume" type="range" min="0" max="100" value="72" aria-label="Ses seviyesi"/><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></div>
+    </footer>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    const songs = [
+      { id:1, title:'Geceye Doğru', artist:'UZI', art:'gradient-2', mark:'UZI', duration:204 },
+      { id:2, title:'Sokak Köşelerinde', artist:'Şam', art:'gradient-9', mark:'Ş', duration:187 },
+      { id:3, title:'Hangimiz Sevmedik', artist:'Müslüm Gürses', art:'gradient-5', mark:'MG', duration:231 },
+      { id:4, title:'Neredesin?', artist:'Hande Ünsal', art:'gradient-3', mark:'HÜ', duration:196 },
+      { id:5, title:'Gelsin Hayat Bildiği Gibi', artist:'Ceza', art:'gradient-1', mark:'CEZA', duration:214 },
+      { id:6, title:'h4rdjump_1988', artist:'swerve', art:'gradient-4', mark:'SW', duration:179 },
+      { id:7, title:'Bir Derdim Var', artist:'mor ve ötesi', art:'gradient-10', mark:'MÖ', duration:242 },
+      { id:8, title:'Yalnızlık Senfonisi', artist:'Model', art:'gradient-6', mark:'M', duration:220 }
+    ];
+    const artists = [
+      { name:'UZI', art:'gradient-2', mark:'U' }, { name:'No.1', art:'gradient-10', mark:'N' },
+      { name:'Ati242', art:'gradient-9', mark:'A' }, { name:'Motive', art:'gradient-3', mark:'M' },
+      { name:'Şam', art:'gradient-6', mark:'Ş' }, { name:'Ceza', art:'gradient-1', mark:'C' }
+    ];
+    const playlists = [
+      { title:'Dönence', count:'161 şarkı', art:'gradient-5', mark:'DÖNENCE' },
+      { title:'2.0 MİXLER PİYASALIK', count:'134 şarkı', art:'gradient-1', mark:'2.0 MIX' },
+      { title:'PİYASALIK POP', count:'84 şarkı', art:'gradient-3', mark:'POP' },
+      { title:'Ati242', count:'10 şarkı', art:'gradient-9', mark:'ATİ242' },
+      { title:'Gece Sürüşü', count:'42 şarkı', art:'gradient-2', mark:'NIGHT' },
+      { title:'Alternatif', count:'56 şarkı', art:'gradient-7', mark:'ALT' }
+    ];
+    const categories = [
+      ['Konsantrasyon','🧠','gradient-6'],['Chill','🌙','gradient-2'],['Pop','✨','gradient-3'],['Rock','🎸','gradient-10'],['R&B','🎙️','gradient-9'],['Karayip müziği','🌴','gradient-4'],['Love','💗','gradient-3'],['Caz','🎺','gradient-5'],['Soul ve Funk','🪩','gradient-1'],['Oyun dünyası','🎮','gradient-2'],['Keşif','🧭','gradient-7'],['Afro','🥁','gradient-4'],['Indie & Alternatif','🎧','gradient-6'],['Latin müziği','💃','gradient-8'],['Film ve Diziler','🎬','gradient-10'],['Dans ve EDM','⚡','gradient-1'],['Reggaeton','🔥','gradient-8'],['Workout','🏃','gradient-4'],['Akustik','🪕','gradient-5'],['Country','🤠','gradient-2'],['Parti','🎉','gradient-3'],['Metal','🤘','gradient-10'],['K-pop','🌸','gradient-9'],['Happy','☀️','gradient-5'],['Elektronik','🔊','gradient-7'],['Lofi','☁️','gradient-6']
+    ];
+    const mixes = [
+      { title:'UZI Mix', artist:'UZI', art:'gradient-2', mark:'UZI', desc:'Ön planda Timal, Landy, Hös Copperfield, DA Uzi' },
+      { title:'No.1 Mix', artist:'No.1', art:'gradient-10', mark:'NO.1', desc:'Ön planda Kayra, Şehinşah, Hidra, Stabil' },
+      { title:'Ati242 Mix', artist:'Ati242', art:'gradient-9', mark:'ATİ', desc:'Ön planda Uzi, Patron, Ezhel, Motive' },
+      { title:'Motive Mix', artist:'Motive', art:'gradient-3', mark:'M', desc:'Yeni ve sevdiğin hip-hop parçaları' },
+      { title:'Şam Mix', artist:'Şam', art:'gradient-6', mark:'ŞAM', desc:'Benzer sanatçılardan seçkiler' }
+    ];
+    let currentSong = songs[0], isPlaying = false, currentTime = 0, progressTimer = null, liked = new Set([3,7]), searchFilter = 'all';
+
+    const $ = (id) => document.getElementById(id);
+    const cover = (art, mark, extra='') => `<div class="cover ${art} ${extra}"><em>${mark}</em></div>`;
+    function showToast(message) { const el=$('toast'); el.textContent=message; el.classList.add('show'); clearTimeout(showToast.timer); showToast.timer=setTimeout(()=>el.classList.remove('show'),2400); }
+    function renderHome() {
+      $('favoriteArtists').innerHTML = artists.map(a=>`<button class="artist" data-artist="${a.name}"><span class="artist-art ${a.art}">${a.mark}</span><span class="artist-name">${a.name}</span></button>`).join('');
+      $('suggestions').innerHTML = songs.slice(0,6).map(s=>`<button class="suggestion" data-song="${s.id}">${cover(s.art,s.mark)}<span class="suggestion-copy"><strong>${s.title}</strong><small>${s.artist}</small></span></button>`).join('');
+      $('mixes').innerHTML = mixes.map(m=>`<button class="mix-card" data-mix="${m.title}"><div class="mix-art ${m.art}"><span class="mix-label">${m.mark}</span><span class="play-float">▶</span></div><div class="mix-info"><strong>${m.title}</strong><small>${m.desc}</small></div></button>`).join('');
+      $('playlists').innerHTML = playlists.slice(0,4).map(p=>playlistCard(p)).join('');
+      $('dailyMixes').innerHTML = ['daily','daily','daily','daily'].map((v,i)=>`<div class="daily-card"><div class="daily-art" style="background:${['linear-gradient(135deg,#d7a4ff,#a36fe8)','linear-gradient(135deg,#a9bbff,#838de8)','linear-gradient(135deg,#a6f0e7,#65c8c0)','linear-gradient(135deg,#fff0a1,#efbf54)'][i]}"><b>${v}</b><div class="faces"><span class="face" style="background:#35204d">U</span><span class="face" style="background:#222b38">N</span><span class="face" style="background:#b57b9c">A</span></div><span>SONORA DAILY MIX ${i+1}</span></div><div class="daily-copy">Senin için seçilen günlük müzikler</div></div>`).join('');
+    }
+    function playlistCard(p) { return `<button class="playlist-card" data-playlist="${p.title}"><div class="playlist-art ${p.art}"><span class="big-type">${p.mark}</span></div><div class="playlist-copy"><strong>${p.title}</strong><small>${p.count}</small></div></button>`; }
+    function renderDiscover() {
+      $('categories').innerHTML=categories.map(c=>`<button class="category" data-category="${c[0]}"><span>${c[0]}</span><span class="category-art ${c[2]}">${c[1]}</span></button>`).join('');
+      $('discoverMixes').innerHTML=mixes.map(m=>`<button class="mix-card" data-mix="${m.title}"><div class="mix-art ${m.art}"><span class="mix-label">${m.mark}</span><span class="play-float">▶</span></div><div class="mix-info"><strong>${m.title}</strong><small>${m.desc}</small></div></button>`).join('');
+    }
+    function renderLibrary(filter='all') {
+      document.querySelectorAll('[data-library-filter]').forEach(b=>b.classList.toggle('active',b.dataset.libraryFilter===filter));
+      const chosen = filter==='liked' ? [{title:'Beğenilen parçalar',count:`${liked.size} şarkı`,art:'gradient-6',mark:'♥'}] : filter==='playlist' ? playlists : playlists;
+      $('libraryPlaylists').innerHTML=chosen.map(p=>playlistCard(p)).join('');
+      $('likedSongs').innerHTML=[...liked].map(id=>songs.find(s=>s.id===id)).filter(Boolean).map(s=>songRow(s)).join('') || '<div class="empty-state"><strong>Henüz beğendiğin parça yok</strong>Beğendiğin şarkılar burada görünecek.</div>';
+    }
+    function songRow(s) { return `<button class="result-row" data-song="${s.id}">${cover(s.art,s.mark)}<span class="result-text"><strong>${s.title}</strong><small>${s.artist}</small></span><span class="like-btn liked">♥</span></button>`; }
+    function renderSearch(query='') {
+      const q=query.trim().toLocaleLowerCase('tr');
+      let results=songs.filter(s=>!q || `${s.title} ${s.artist}`.toLocaleLowerCase('tr').includes(q));
+      if(searchFilter==='artist') results=results.filter(s=>!q || s.artist.toLocaleLowerCase('tr').includes(q));
+      if(searchFilter==='playlist') results=playlists.filter(p=>!q || p.title.toLocaleLowerCase('tr').includes(q)).map((p,i)=>({id:100+i,title:p.title,artist:p.count,art:p.art,mark:p.mark}));
+      $('searchResults').innerHTML=results.length?results.map(s=>songRow(s)).join(''):'<div class="empty-state"><strong>Sonuç bulunamadı</strong>Başka bir kelime veya sanatçı dene.</div>';
+      document.querySelectorAll('[data-search-filter]').forEach(b=>b.classList.toggle('active',b.dataset.searchFilter===searchFilter));
+    }
+    function navigate(view) {
+      document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===`view-${view}`));
+      document.querySelectorAll('.nav-btn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+      $('pageTitle').textContent=({home:'Ana sayfa',discover:'Keşfet',library:'Kitaplık',search:'Ara'})[view]||'Sonora';
+      if(view==='search') { renderSearch($('globalSearch').value); setTimeout(()=>$('globalSearch').focus(),40); }
+      if(view==='library') renderLibrary();
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+    function setSong(song) {
+      currentSong=song; currentTime=0;
+      $('playerTitle').textContent=song.title; $('playerArtist').textContent=song.artist;
+      $('playerCover').className=`cover ${song.art}`; $('playerCover').innerHTML=`<em>${song.mark}</em>`;
+      $('playerLike').textContent=liked.has(song.id)?'♥':'♡'; $('playerLike').classList.toggle('liked',liked.has(song.id));
+      $('duration').textContent=formatTime(song.duration); updateProgress();
+      if(!isPlaying) togglePlay(true);
+      showToast(`${song.title} seçildi`);
+    }
+    function togglePlay(force) {
+      isPlaying=typeof force==='boolean'?force:!isPlaying;
+      $('playIcon').innerHTML=isPlaying?'<path d="M7 5h4v14H7zM14 5h4v14h-4z"/>':'<path d="m8 5 11 7-11 7z"/>';
+      $('playBtn').title=isPlaying?'Duraklat':'Oynat';
+      clearInterval(progressTimer);
+      if(isPlaying) progressTimer=setInterval(()=>{ currentTime++; if(currentTime>=currentSong.duration){currentTime=0; nextSong();} updateProgress(); },1000);
+    }
+    function formatTime(seconds) { const m=Math.floor(seconds/60),s=seconds%60; return `${m}:${String(s).padStart(2,'0')}`; }
+    function updateProgress() { $('elapsed').textContent=formatTime(currentTime); $('progressFill').style.width=`${(currentTime/currentSong.duration)*100}%`; }
+    function nextSong() { const i=songs.findIndex(s=>s.id===currentSong.id); setSong(songs[(i+1)%songs.length]); }
+    function prevSong() { const i=songs.findIndex(s=>s.id===currentSong.id); setSong(songs[(i-1+songs.length)%songs.length]); }
+    function toggleLike() { if(liked.has(currentSong.id)) liked.delete(currentSong.id); else liked.add(currentSong.id); $('playerLike').textContent=liked.has(currentSong.id)?'♥':'♡'; $('playerLike').classList.toggle('liked',liked.has(currentSong.id)); showToast(liked.has(currentSong.id)?'Beğenilen parçalara eklendi':'Beğenilen parçalardan çıkarıldı'); }
+
+    document.addEventListener('click',e=>{
+      const nav=e.target.closest('[data-view]'); if(nav){navigate(nav.dataset.view);return;}
+      const go=e.target.closest('[data-go]'); if(go){navigate(go.dataset.go);return;}
+      const songBtn=e.target.closest('[data-song]'); if(songBtn){const s=songs.find(x=>x.id===Number(songBtn.dataset.song));if(s)setSong(s);return;}
+      const artist=e.target.closest('[data-artist]'); if(artist){$('globalSearch').value=artist.dataset.artist;navigate('search');renderSearch(artist.dataset.artist);return;}
+      const category=e.target.closest('[data-category]'); if(category){$('globalSearch').value=category.dataset.category;navigate('search');renderSearch(category.dataset.category);showToast(`${category.dataset.category} seçkisi`);return;}
+      const mix=e.target.closest('[data-mix]'); if(mix){setSong(songs[Math.floor(Math.random()*songs.length)]);showToast(`${mix.dataset.mix} başlatıldı`);return;}
+      const pl=e.target.closest('[data-playlist]'); if(pl){setSong(songs[0]);showToast(`${pl.dataset.playlist} çalma listesi açıldı`);return;}
+      const lib=e.target.closest('[data-library-filter]'); if(lib){renderLibrary(lib.dataset.libraryFilter);return;}
+      const sf=e.target.closest('[data-search-filter]'); if(sf){searchFilter=sf.dataset.searchFilter;renderSearch($('globalSearch').value);return;}
+    });
+    $('globalSearch').addEventListener('focus',()=>{if(!document.querySelector('#view-search').classList.contains('active'))navigate('search');});
+    $('globalSearch').addEventListener('input',e=>renderSearch(e.target.value));
+    $('playBtn').addEventListener('click',()=>togglePlay());
+    $('nextBtn').addEventListener('click',nextSong); $('prevBtn').addEventListener('click',prevSong);
+    $('playerLike').addEventListener('click',toggleLike);
+    $('shuffleBtn').addEventListener('click',()=>{setSong(songs[Math.floor(Math.random()*songs.length)]);showToast('Karışık çalma açık');});
+    $('repeatBtn').addEventListener('click',e=>{e.currentTarget.style.color=e.currentTarget.style.color==='rgb(197, 139, 255)'?'':'rgb(197, 139, 255)';showToast('Tekrar modu değiştirildi');});
+    $('progressBar').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();currentTime=Math.round(((e.clientX-r.left)/r.width)*currentSong.duration);updateProgress();});
+    $('premiumBtn').addEventListener('click',()=>showToast('Premium üyelik ekranı demo sürümünde devre dışı'));
+    renderHome(); renderDiscover(); renderLibrary(); renderSearch('');
+  </script>
+</body>
+</html>
