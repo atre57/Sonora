@@ -4,11 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#09080c" />
+  <meta name="color-scheme" content="dark" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <title>Sonora — Müzik seninle</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+    /* Harici Google Fonts isteği kaldırıldı: çevrimdışı/engelli bağlantıda açılışın takılmasını önler. */
     :root {
       --bg: #09080c;
       --panel: #151219;
@@ -137,4 +138,818 @@
     .track-meta strong { font-size:12px; }
     .track-meta small { margin-top:4px; color:var(--muted); font-size:11px; }
     .player-actions { display:flex; justify-content:center; align-items:center; gap:19px; }
-    .control { display:grid; place-items:center; width:30px; height:30px; border:0; padding:0; background:transparent; color:#c7c0cc; cursor:point
+    .control { display:grid; place-items:center; width:30px; height:30px; border:0; padding:0; background:transparent; color:#c7c0cc; cursor:pointer; }
+    .control svg { width:18px; height:18px; }
+    .control.primary { width:38px; height:38px; border-radius:50%; background:#fff; color:#17121d; }
+    .control.primary svg { width:17px; height:17px; }
+    .control:hover { color:#fff; }
+    .control.primary:hover { transform:scale(1.05); color:#17121d; }
+    .progress-wrap { display:flex; align-items:center; gap:9px; margin-top:5px; color:var(--muted-2); font-size:9px; }
+    .progress { height:4px; border-radius:5px; background:#514a57; flex:1; overflow:hidden; cursor:pointer; }
+    .progress-fill { height:100%; width:23%; background:#c58bff; border-radius:5px; }
+    .player-right { display:flex; justify-content:flex-end; align-items:center; gap:15px; color:var(--muted); }
+    .volume { width:92px; accent-color:#bd7cff; }
+    .mobile-brand { display:none; }
+    .toast { position:fixed; left:50%; bottom:calc(var(--player-height) + 18px); z-index:60; transform:translate(-50%,12px); opacity:0; pointer-events:none; padding:10px 15px; border:1px solid #ffffff18; border-radius:10px; background:#28212f; color:#f6efff; font-size:12px; box-shadow:0 10px 35px #0008; transition:.22s; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .cover { display:grid; place-items:center; position:relative; overflow:hidden; color:white; font-weight:900; text-shadow:0 2px 8px #0008; }
+    .cover::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,transparent 15%,#0003 100%); }
+    .cover em { position:relative; font-style:normal; font-size:23px; letter-spacing:-1px; }
+    .gradient-1 { background:radial-gradient(circle at 24% 22%,#ffcc78,transparent 25%),linear-gradient(135deg,#be4b31,#421b54 70%); }
+    .gradient-2 { background:radial-gradient(circle at 72% 25%,#d8edff,transparent 23%),linear-gradient(135deg,#102c4e,#42778c 55%,#17101f); }
+    .gradient-3 { background:radial-gradient(circle at 40% 30%,#ff88bd,transparent 27%),linear-gradient(135deg,#3b1648,#ad477c 58%,#25112b); }
+    .gradient-4 { background:radial-gradient(circle at 70% 28%,#b9ffb0,transparent 25%),linear-gradient(135deg,#0d5444,#1a2635 65%,#0a1117); }
+    .gradient-5 { background:radial-gradient(circle at 30% 25%,#fff7a4,transparent 22%),linear-gradient(135deg,#e38a32,#9f3151 52%,#311b43); }
+    .gradient-6 { background:radial-gradient(circle at 67% 23%,#b2a3ff,transparent 25%),linear-gradient(135deg,#302466,#a34dc6 57%,#1b1738); }
+    .gradient-7 { background:radial-gradient(circle at 40% 22%,#8ffff0,transparent 24%),linear-gradient(135deg,#063d4e,#137c7b 50%,#111d35); }
+    .gradient-8 { background:radial-gradient(circle at 70% 20%,#ffb1a6,transparent 22%),linear-gradient(135deg,#6e1f26,#d85e43 56%,#391b29); }
+    .gradient-9 { background:radial-gradient(circle at 30% 25%,#f0c6ff,transparent 22%),linear-gradient(135deg,#28144f,#5a45ab 55%,#20142c); }
+    .gradient-10 { background:radial-gradient(circle at 70% 20%,#fff,transparent 20%),linear-gradient(135deg,#2d3439,#69747a 55%,#141719); }
+    @media (min-width:1500px) { .main { padding-left:48px; padding-right:48px; } .mix-card { flex-basis:205px; width:205px; } .mix-art { height:190px; } }
+    @media (max-width:900px) {
+      .main { padding-left:23px; padding-right:23px; }
+      .player { grid-template-columns:minmax(150px,1fr) minmax(180px,1fr); }
+      .player-right { display:none; }
+      .category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .mix-card { flex-basis:165px; width:165px; }
+      .mix-art { height:156px; }
+    }
+    @media (max-width:620px) {
+      :root { --sidebar-width:0px; --player-height:72px; }
+      .sidebar { inset:auto 0 0; width:100%; height:66px; padding:5px 7px 7px; flex-direction:row; justify-content:space-around; gap:2px; border-right:0; border-top:1px solid #ffffff10; background:#17131b; }
+      .brand-mark,.sidebar-spacer { display:none; }
+      .nav-btn { width:19%; min-height:52px; gap:3px; border-radius:9px; }
+      .nav-btn svg { width:19px; height:19px; }
+      .nav-btn span { font-size:9px; }
+      .sidebar-premium { display:none; }
+      .main { margin:0; padding:0 15px calc(var(--player-height) + 74px); }
+      .topbar { height:62px; gap:10px; background:linear-gradient(180deg,var(--bg) 78%,transparent); }
+      .page-title { font-size:21px; }
+      .search-box { width:auto; flex:1; margin-left:auto; }
+      .search-box input { height:37px; font-size:12px; padding-left:38px; }
+      .search-box svg { left:13px; width:16px; }
+      .profile { width:31px; height:31px; flex-basis:31px; font-size:11px; }
+      .section { margin:18px 0 27px; }
+      .section-head { margin-bottom:12px; }
+      .section-head h2 { font-size:15px; }
+      .artists { gap:14px; }
+      .artist { flex-basis:73px; width:73px; }
+      .artist-art { width:64px; height:64px; font-size:23px; }
+      .artist-name { font-size:11px; }
+      .suggestion-grid { gap:7px; }
+      .suggestion { height:56px; }
+      .suggestion .cover { width:56px; height:56px; flex-basis:56px; }
+      .suggestion-copy { padding:0 8px; }
+      .suggestion-copy strong { font-size:11px; }
+      .suggestion-copy small { font-size:10px; }
+      .rail { gap:11px; margin-right:-15px; padding-right:15px; }
+      .mix-card { flex-basis:142px; width:142px; }
+      .mix-art { height:137px; padding:9px; }
+      .mix-art .mix-label { font-size:15px; }
+      .mix-info strong,.playlist-copy strong { font-size:12px; }
+      .mix-info small,.playlist-copy small { font-size:10px; }
+      .playlist-card { flex-basis:142px; width:142px; }
+      .daily-card { flex-basis:168px; width:168px; }
+      .daily-art { height:118px; padding:10px; }
+      .daily-art b { font-size:18px; }
+      .face { width:32px; height:32px; font-size:11px; }
+      .category-grid { gap:8px; }
+      .category { min-height:70px; padding:8px 9px 8px 11px; }
+      .category span { font-size:11px; }
+      .category-art { width:52px; height:50px; font-size:20px; }
+      .player { left:0; right:0; bottom:66px; height:var(--player-height); padding:8px 13px; display:flex; gap:10px; justify-content:space-between; background:#17131df5; }
+      .now-playing { flex:1; gap:9px; }
+      .now-playing .cover { width:46px; height:46px; flex-basis:46px; }
+      .track-meta strong { font-size:11px; }
+      .track-meta small { font-size:10px; }
+      .player-actions { gap:9px; }
+      .player-actions .secondary { display:none; }
+      .control.primary { width:35px; height:35px; }
+      .toast { bottom:150px; max-width:calc(100vw - 30px); text-align:center; }
+    }
+
+    .result-card { min-width:0; overflow:hidden; border:1px solid #ffffff0a; border-radius:11px; background:#19151d; }
+    .result-card .result-row { width:100%; border-radius:0; background:transparent; }
+    .result-card .result-row:hover { background:#28212e; }
+    .result-card .result-row .cover-img { width:54px; height:54px; flex:0 0 54px; object-fit:cover; border-radius:6px; }
+    .result-card .result-row .cover { width:54px; height:54px; flex:0 0 54px; border-radius:6px; }
+    .track-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 10px 9px 76px; }
+    .mini-btn { border:1px solid #ffffff18; border-radius:18px; background:#25202b; color:#d8b5ff; padding:6px 10px; font-size:10px; cursor:pointer; }
+    .mini-btn:hover { background:#352642; }
+    .source-tag { color:var(--muted-2); font-size:10px; }
+    .folder-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; }
+    .folder-card { display:flex; flex-direction:column; align-items:flex-start; min-height:130px; gap:10px; border:1px solid #ffffff10; border-radius:12px; padding:15px; text-align:left; background:linear-gradient(145deg,#251b30,#17131c); cursor:pointer; transition:.18s; }
+    .folder-card:hover { border-color:#a64dff66; transform:translateY(-2px); }
+    .folder-icon { width:39px; height:39px; display:grid; place-items:center; border-radius:11px; background:#a64dff26; color:#d7a9ff; font-size:20px; }
+    .folder-card strong { font-size:13px; }
+    .folder-card small { color:var(--muted); font-size:11px; }
+    .folder-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:22px 0 13px; }
+    .folder-heading h3 { margin:0; font-size:16px; }
+    .folder-heading button { border:0; background:none; color:#d0a0ff; cursor:pointer; }
+    .folder-card.active { border-color:#a64dff; background:#281b35; }
+    .download-panel { border:1px solid #ffffff12; border-radius:12px; padding:14px; background:#17131d; }
+    .download-form { display:grid; grid-template-columns:minmax(0,1fr) minmax(150px,.55fr) auto; gap:8px; }
+    .download-form input, .target-folder-select { min-width:0; border:1px solid #ffffff16; border-radius:8px; background:#211c27; color:var(--text); padding:10px 12px; outline:0; }
+    .download-form input:focus,.target-folder-select:focus { border-color:#a64dff88; }
+    .action-btn { border:0; border-radius:8px; padding:10px 15px; background:linear-gradient(135deg,#b75bff,#7926d9); color:white; font-weight:700; cursor:pointer; }
+    .action-btn:disabled { opacity:.55; cursor:wait; }
+    .help-note { margin:9px 0 0; color:var(--muted); font-size:11px; line-height:1.55; }
+    .download-status { margin-top:12px; }
+    .download-status[hidden] { display:none; }
+    .download-status-line { display:flex; justify-content:space-between; gap:10px; color:var(--muted); font-size:11px; margin-bottom:7px; }
+    .download-meter { width:100%; height:8px; overflow:hidden; border-radius:10px; background:#44394e; }
+    .download-meter span { display:block; height:100%; width:0; border-radius:inherit; background:linear-gradient(90deg,#8432d9,#d18bff); transition:width .15s; }
+    .library-tools { align-items:center; }
+    .library-tools .target-folder-select { padding:8px 12px; border-radius:22px; font-size:12px; }
+    .offline-row { display:flex; align-items:center; gap:12px; padding:10px; border-radius:10px; background:#19151d; }
+    .offline-row .cover-img,.offline-row .cover { width:48px; height:48px; flex:0 0 48px; border-radius:6px; }
+    .offline-row .result-text { flex:1; min-width:0; }
+    .offline-row .result-text strong,.offline-row .result-text small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    .offline-row .result-text strong { font-size:12px; }
+    .offline-row .result-text small { color:var(--muted); font-size:10px; margin-top:4px; }
+    .offline-badge { color:#8ce2b1; font-size:10px; white-space:nowrap; }
+    .search-note { margin:10px 0 0; color:var(--muted); font-size:11px; line-height:1.5; }
+    .search-note a { color:#d2a3ff; }
+    .empty-state.compact { padding:32px 12px; font-size:12px; }
+    .player .progress { cursor:pointer; }
+    @media(max-width:760px) { .download-form { grid-template-columns:1fr; } .track-actions { padding-left:10px; } }
+    @media(max-width:620px) { .folder-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .folder-card { min-height:115px; padding:11px; } .folder-heading { margin-top:17px; } .download-panel { padding:11px; } .mini-btn { padding:6px 8px; } }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Ana gezinme">
+      <div class="brand-mark" aria-label="Sonora"><svg viewBox="0 0 24 24" fill="none"><path d="M3 14.5c2.1-5.2 3.7-5.2 5.7 0s3.7 5.2 5.7 0 3.7-5.2 5.7 0" stroke="white" stroke-width="2.4" stroke-linecap="round"/><path d="M3 9.5c2.1-5.2 3.7-5.2 5.7 0s3.7 5.2 5.7 0 3.7-5.2 5.7 0" stroke="white" stroke-width="2.4" stroke-linecap="round" opacity=".65"/></svg></div>
+      <button class="nav-btn active" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Ana sayfa</span></button>
+      <button class="nav-btn" data-view="discover"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.4 5.2-5.2 2.4 2.4-5.2z"/></svg><span>Keşfet</span></button>
+      <button class="nav-btn" data-view="library"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M13 8h3M13 12h3M13 16h3"/></svg><span>Kitaplık</span></button>
+      <button class="nav-btn" data-view="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span>Ara</span></button>
+      <div class="sidebar-spacer"></div>
+      <button class="nav-btn sidebar-premium" id="premiumBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 2.7 5.4 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6-4.3-4.2 6-.9z"/></svg><span>Premium</span></button>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h1 class="page-title" id="pageTitle">Ana sayfa</h1>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+          <input id="globalSearch" type="search" placeholder="Sanatçı, şarkı, çalma listesi..." autocomplete="off" aria-label="Müzik ara" />
+        </div>
+        <div class="profile" title="Profil">S</div>
+      </header>
+      <div class="content">
+        <section class="view active" id="view-home">
+          <section class="section">
+            <div class="section-head"><div><h2>En sevdiğin sanatçılar</h2></div></div>
+            <div class="artists" id="favoriteArtists"></div>
+          </section>
+          <section class="section">
+            <div class="section-head"><div><h2>Bu mikslerin ilham kaynağı...</h2><p>Favorilerine benzer yeni parçalar keşfet</p></div><button class="see-all" data-go="discover">Tümünü gör →</button></div>
+            <div class="suggestion-grid" id="suggestions"></div>
+          </section>
+          <section class="section">
+            <div class="section-head"><div><h2>Senin için sanatçı miksleri</h2></div><button class="see-all" data-go="discover">Daha fazlası →</button></div>
+            <div class="rail" id="mixes"></div>
+          </section>
+          <section class="section">
+            <div class="section-head"><div><h2>Çalma listelerin</h2></div><button class="see-all" data-go="library">Kitaplığa git →</button></div>
+            <div class="rail" id="playlists"></div>
+          </section>
+          <section class="section">
+            <div class="section-head"><div><h2>Senin için hazırlandı</h2></div><button class="see-all" data-go="discover">Tümünü gör →</button></div>
+            <div class="rail" id="dailyMixes"></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-discover">
+          <section class="section"><div class="section-head"><div><h2>Ruh haline göre keşfet</h2><p>Bugün hangi ses sana eşlik etsin?</p></div></div><div class="category-grid" id="categories"></div></section>
+          <section class="section"><div class="section-head"><div><h2>Öne çıkan miksler</h2></div></div><div class="rail" id="discoverMixes"></div></section>
+        </section>
+
+        <section class="view" id="view-library">
+          <section class="section">
+            <div class="section-head"><div><h2>Müzik kitaplığın</h2><p>Kendi klasörlerini oluştur, şarkılarını düzenle ve çevrimdışı sakla</p></div></div>
+            <div class="library-tools">
+              <button class="chip active" id="createFolderBtn">＋ Yeni klasör</button>
+              <button class="chip" id="pickFilesBtn">＋ Cihazdan şarkı ekle</button>
+              <select class="target-folder-select" id="importFolderSelect" aria-label="Eklenecek klasör"></select>
+              <input id="audioFilesInput" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.opus" multiple hidden />
+            </div>
+            <p class="help-note">Cihazından eklediğin ses dosyaları bu tarayıcıda saklanır ve internet olmadan çalınabilir. Tarayıcı verilerini temizlersen yerel kayıtlar silinebilir.</p>
+            <div class="folder-heading"><h3>Klasörlerin</h3><button id="showAllFoldersBtn">Tüm klasörler</button></div>
+            <div class="folder-grid" id="folderGrid"></div>
+            <div id="folderContent" hidden>
+              <div class="folder-heading"><h3 id="folderTitle">Klasör</h3><button id="closeFolderBtn">← Klasörlere dön</button></div>
+              <div class="search-results" id="folderSongs"></div>
+            </div>
+          </section>
+          <section class="section">
+            <div class="section-head"><div><h2>İnternet olmadan dinle</h2><p>İndirdiğin veya cihazından eklediğin ses dosyaları</p></div></div>
+            <div class="download-panel">
+              <div class="download-form">
+                <input id="downloadUrlInput" type="url" placeholder="İzinli doğrudan ses dosyası bağlantısı (https://...)" aria-label="Ses dosyası bağlantısı" />
+                <input id="downloadNameInput" type="text" placeholder="Şarkı adı (isteğe bağlı)" aria-label="Şarkı adı" />
+                <button class="action-btn" id="downloadUrlBtn">İndir</button>
+              </div>
+              <p class="help-note">Yalnızca indirme iznin olan doğrudan ses dosyası bağlantılarını kullan. Abonelikle korunan veya DRM'li müzikleri indirmez. Cihazından ses eklemek için yukarıdaki “Cihazdan şarkı ekle” düğmesini de kullanabilirsin.</p>
+              <div class="download-status" id="downloadStatus" hidden>
+                <div class="download-status-line"><span id="downloadStatusText">İndiriliyor…</span><strong id="downloadPercent">0%</strong></div>
+                <div class="download-meter"><span id="downloadMeterFill"></span></div>
+              </div>
+            </div>
+            <div class="search-results" id="offlineSongs" style="margin-top:12px"></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-search">
+          <section class="section">
+            <div class="section-head"><div><h2>Dünya müzik kataloğunda ara</h2><p>Şarkı veya sanatçı adı yaz; bulunan parçaların sunulan önizlemelerini dinle</p></div></div>
+            <div class="library-tools" id="searchChips"><button class="chip active" data-search-filter="all">Tümü</button><button class="chip" data-search-filter="song">Şarkılar</button><button class="chip" data-search-filter="artist">Sanatçılar</button><button class="chip" data-search-filter="playlist">Klasörler</button>
+              <select class="target-folder-select" id="targetFolderSelect" aria-label="Şarkıyı eklenecek klasör"></select>
+            </div>
+            <p class="search-note">Arama, farklı ülke mağazalarındaki Apple/iTunes müzik kataloğunu sorgular. Katalog tüm dünyadaki her şarkıyı kapsamaz; bazı parçalar yalnızca kısa önizleme sunar. Önizlemeler çevrimdışı indirilemez.</p>
+            <div class="search-results" id="searchResults"><div class="empty-state"><strong>Aramaya başla</strong>Yukarıdaki kutuya şarkı veya sanatçı adı yaz.</div></div>
+          </section>
+        </section>
+      </div>
+    </main>
+
+    <footer class="player" aria-label="Müzik oynatıcı">
+      <div class="now-playing"><div class="cover gradient-2" id="playerCover"><em>NO</em></div><div class="track-meta"><strong id="playerTitle">Geceye doğru</strong><small id="playerArtist">Sonora seçkisi</small></div><button class="like-btn" id="playerLike" aria-label="Beğen">♡</button></div>
+      <div>
+        <div class="player-actions">
+          <button class="control secondary" id="shuffleBtn" title="Karıştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+          <button class="control secondary" id="prevBtn" title="Önceki"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM19 6v12l-9-6z"/></svg></button>
+          <button class="control primary" id="playBtn" title="Oynat"><svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="m8 5 11 7-11 7z"/></svg></button>
+          <button class="control secondary" id="nextBtn" title="Sonraki"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM5 6v12l9-6z"/></svg></button>
+          <button class="control secondary" id="repeatBtn" title="Tekrarla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></button>
+        </div>
+        <div class="progress-wrap"><span id="elapsed">0:00</span><div class="progress" id="progressBar"><div class="progress-fill" id="progressFill"></div></div><span id="duration">3:24</span></div>
+      </div>
+      <div class="player-right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l5 4V5L8 9zM17 9a5 5 0 0 1 0 6M19 5a10 10 0 0 1 0 14"/></svg><input class="volume" id="volume" type="range" min="0" max="100" value="72" aria-label="Ses seviyesi"/><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></div>
+    </footer>
+    <div class="toast" id="toast"></div>
+    <audio id="audioEl" preload="metadata"></audio>
+  </div>
+
+  <script>
+  // Sonora: çevrimiçi katalog önizlemeleri + kullanıcının kendi çevrimdışı ses dosyaları.
+  const $ = (id) => document.getElementById(id);
+  const DB_NAME = 'sonora-offline-library';
+  const DB_VERSION = 1;
+  const STORE_NAME = 'audio-files';
+  const CATALOG_REGIONS = ['TR','US','GB','DE','FR','JP','KR','BR'];
+  const homeSongs = [
+    { title:'Geceye Doğru', artist:'UZI', art:'gradient-2', mark:'UZI' },
+    { title:'Sokak Köşelerinde', artist:'Şam', art:'gradient-9', mark:'Ş' },
+    { title:'Hangimiz Sevmedik', artist:'Müslüm Gürses', art:'gradient-5', mark:'MG' },
+    { title:'Neredesin?', artist:'Hande Ünsal', art:'gradient-3', mark:'HÜ' },
+    { title:'Gelsin Hayat Bildiği Gibi', artist:'Ceza', art:'gradient-1', mark:'CEZA' },
+    { title:'h4rdjump_1988', artist:'swerve', art:'gradient-4', mark:'SW' }
+  ];
+  const artists = [
+    { name:'UZI', art:'gradient-2', mark:'U' }, { name:'No.1', art:'gradient-10', mark:'N' },
+    { name:'Ati242', art:'gradient-9', mark:'A' }, { name:'Motive', art:'gradient-3', mark:'M' },
+    { name:'Şam', art:'gradient-6', mark:'Ş' }, { name:'Ceza', art:'gradient-1', mark:'C' }
+  ];
+  const playlists = [
+    { title:'Dönence', count:'Demo seçki', art:'gradient-5', mark:'DÖNENCE' },
+    { title:'2.0 MİXLER PİYASALIK', count:'Demo seçki', art:'gradient-1', mark:'2.0 MIX' },
+    { title:'PİYASALIK POP', count:'Demo seçki', art:'gradient-3', mark:'POP' },
+    { title:'Ati242', count:'Demo seçki', art:'gradient-9', mark:'ATİ242' },
+    { title:'Gece Sürüşü', count:'Demo seçki', art:'gradient-2', mark:'NIGHT' },
+    { title:'Alternatif', count:'Demo seçki', art:'gradient-7', mark:'ALT' }
+  ];
+  const categories = [
+    ['Konsantrasyon','🧠','gradient-6'],['Chill','🌙','gradient-2'],['Pop','✨','gradient-3'],['Rock','🎸','gradient-10'],['R&B','🎙️','gradient-9'],['Karayip müziği','🌴','gradient-4'],['Love','💗','gradient-3'],['Caz','🎺','gradient-5'],['Soul ve Funk','🪩','gradient-1'],['Oyun dünyası','🎮','gradient-2'],['Keşif','🧭','gradient-7'],['Afro','🥁','gradient-4'],['Indie & Alternatif','🎧','gradient-6'],['Latin müziği','💃','gradient-8'],['Film ve Diziler','🎬','gradient-10'],['Dans ve EDM','⚡','gradient-1'],['Reggaeton','🔥','gradient-8'],['Workout','🏃','gradient-4'],['Akustik','🪕','gradient-5'],['Country','🤠','gradient-2'],['Parti','🎉','gradient-3'],['Metal','🤘','gradient-10'],['K-pop','🌸','gradient-9'],['Happy','☀️','gradient-5'],['Elektronik','🔊','gradient-7'],['Lofi','☁️','gradient-6']
+  ];
+  const mixes = [
+    { title:'UZI Mix', artist:'UZI', art:'gradient-2', mark:'UZI', desc:'UZI ve benzer sanatçıları ara' },
+    { title:'No.1 Mix', artist:'No.1', art:'gradient-10', mark:'NO.1', desc:'No.1 ve benzer sanatçıları ara' },
+    { title:'Ati242 Mix', artist:'Ati242', art:'gradient-9', mark:'ATİ', desc:'Ati242 ve benzer sanatçıları ara' },
+    { title:'Motive Mix', artist:'Motive', art:'gradient-3', mark:'M', desc:'Motive ve benzer sanatçıları ara' },
+    { title:'Şam Mix', artist:'Şam', art:'gradient-6', mark:'ŞAM', desc:'Şam ve benzer sanatçıları ara' }
+  ];
+
+  let localTracks = [];
+  let folders = loadFolders();
+  let savedCatalogTracks = loadSavedCatalogTracks();
+  let catalogResults = [];
+  let searchFilter = 'all';
+  let searchTimer = null;
+  let searchSequence = 0;
+  let searchAbortController = null;
+  let currentSong = null;
+  let currentQueue = [];
+  let currentQueueIndex = 0;
+  let currentObjectUrl = null;
+  // Some local preview / privacy contexts deny IndexedDB. Keep the UI usable
+  // with a session-only fallback; GitHub Pages (HTTPS) uses persistent IndexedDB.
+  let indexedDbAvailable = true;
+  let memoryAudioStore = new Map();
+  let isPlaying = false;
+  let currentDuration = 0;
+  let openFolderId = null;
+  const audioEl = $('audioEl');
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  }
+  function safeImageUrl(url) {
+    try { const u = new URL(url); return ['https:','http:'].includes(u.protocol) ? u.href : ''; }
+    catch { return ''; }
+  }
+  function cover(art, mark, extra='') { return `<div class="cover ${escapeHtml(art || 'gradient-6')} ${extra}"><em>${escapeHtml(mark || '♪')}</em></div>`; }
+  function showToast(message) {
+    const el=$('toast'); el.textContent=message; el.classList.add('show');
+    clearTimeout(showToast.timer); showToast.timer=setTimeout(()=>el.classList.remove('show'),2800);
+  }
+  function formatTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+    const m=Math.floor(seconds/60), s=Math.floor(seconds%60);
+    return `${m}:${String(s).padStart(2,'0')}`;
+  }
+  function loadFolders() {
+    try {
+      const value = JSON.parse(localStorage.getItem('sonora-folders') || 'null');
+      if (Array.isArray(value) && value.length) return value;
+    } catch {}
+    return [
+      { id:'downloads', name:'İndirilenler', trackIds:[] },
+      { id:'favorites', name:'Beğenilenler', trackIds:[] }
+    ];
+  }
+  function saveFolders() { localStorage.setItem('sonora-folders', JSON.stringify(folders)); }
+  function loadSavedCatalogTracks() {
+    try { return JSON.parse(localStorage.getItem('sonora-saved-catalog') || '[]'); }
+    catch { return []; }
+  }
+  function saveCatalogTracks() { localStorage.setItem('sonora-saved-catalog', JSON.stringify(savedCatalogTracks)); }
+  function openDatabase() {
+    return new Promise((resolve,reject) => {
+      if (!('indexedDB' in window)) {
+        indexedDbAvailable = false;
+        return reject(new Error('Bu tarayıcı bağlamında kalıcı depolama kullanılamıyor.'));
+      }
+      let request;
+      try { request = window.indexedDB.open(DB_NAME, DB_VERSION); }
+      catch (err) { indexedDbAvailable = false; return reject(err); }
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath:'id' });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => { indexedDbAvailable = false; reject(request.error || new Error('Yerel kitaplık açılamadı.')); };
+      request.onblocked = () => reject(new Error('Yerel kitaplık başka bir sekmede açık.'));
+    });
+  }
+  async function dbPut(record) {
+    if (!indexedDbAvailable) { memoryAudioStore.set(record.id, record); return; }
+    let db;
+    try { db = await openDatabase(); }
+    catch (err) {
+      if (!indexedDbAvailable) { memoryAudioStore.set(record.id, record); return; }
+      throw err;
+    }
+    try {
+      await new Promise((resolve,reject) => {
+        const tx = db.transaction(STORE_NAME,'readwrite');
+        tx.objectStore(STORE_NAME).put(record);
+        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+  }
+  async function dbGetAll() {
+    if (!indexedDbAvailable) return Array.from(memoryAudioStore.values());
+    let db;
+    try { db = await openDatabase(); }
+    catch (err) {
+      if (!indexedDbAvailable) return Array.from(memoryAudioStore.values());
+      throw err;
+    }
+    try {
+      return await new Promise((resolve,reject) => {
+        const tx = db.transaction(STORE_NAME,'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []); req.onerror = () => reject(req.error);
+      });
+    } finally { db.close(); }
+  }
+  async function dbDelete(id) {
+    if (!indexedDbAvailable) { memoryAudioStore.delete(id); return; }
+    let db;
+    try { db = await openDatabase(); }
+    catch (err) {
+      if (!indexedDbAvailable) { memoryAudioStore.delete(id); return; }
+      throw err;
+    }
+    try {
+      await new Promise((resolve,reject) => {
+        const tx = db.transaction(STORE_NAME,'readwrite'); tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+  }
+  async function loadLocalTracks() {
+    try { localTracks = await dbGetAll(); }
+    catch (err) {
+      localTracks = Array.from(memoryAudioStore.values());
+      // Do not show an error toast at startup: local file previews and some
+      // privacy modes intentionally deny IndexedDB. Explain only on save.
+    }
+    renderLibrary();
+  }
+  function getTrackById(id) {
+    return localTracks.find(t=>t.id===id) || catalogResults.find(t=>t.id===id) || savedCatalogTracks.find(t=>t.id===id) || null;
+  }
+  function updateFolderSelects() {
+    const targets = [$('targetFolderSelect'), $('importFolderSelect')].filter(Boolean);
+    targets.forEach(select => {
+      const prev=select.value;
+      select.innerHTML=folders.map(f=>`<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)}</option>`).join('');
+      if (folders.some(f=>f.id===prev)) select.value=prev;
+      else select.value=folders[0]?.id || '';
+    });
+  }
+  function playlistCard(p) {
+    return `<button class="playlist-card" data-playlist="${escapeHtml(p.title)}"><div class="playlist-art ${escapeHtml(p.art)}"><span class="big-type">${escapeHtml(p.mark)}</span></div><div class="playlist-copy"><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(p.count)}</small></div></button>`;
+  }
+  function renderHome() {
+    $('favoriteArtists').innerHTML = artists.map(a=>`<button class="artist" data-artist="${escapeHtml(a.name)}"><span class="artist-art ${a.art}">${escapeHtml(a.mark)}</span><span class="artist-name">${escapeHtml(a.name)}</span></button>`).join('');
+    $('suggestions').innerHTML = homeSongs.map((s,i)=>`<button class="suggestion" data-home-query="${escapeHtml(s.title+' '+s.artist)}">${cover(s.art,s.mark)}<span class="suggestion-copy"><strong>${escapeHtml(s.title)}</strong><small>${escapeHtml(s.artist)}</small></span></button>`).join('');
+    $('mixes').innerHTML = mixes.map(m=>`<button class="mix-card" data-search-query="${escapeHtml(m.artist)}"><div class="mix-art ${m.art}"><span class="mix-label">${escapeHtml(m.mark)}</span><span class="play-float">▶</span></div><div class="mix-info"><strong>${escapeHtml(m.title)}</strong><small>${escapeHtml(m.desc)}</small></div></button>`).join('');
+    $('playlists').innerHTML = playlists.slice(0,4).map(p=>playlistCard(p)).join('');
+    $('dailyMixes').innerHTML = ['daily','daily','daily','daily'].map((v,i)=>`<div class="daily-card"><div class="daily-art" style="background:${['linear-gradient(135deg,#d7a4ff,#a36fe8)','linear-gradient(135deg,#a9bbff,#838de8)','linear-gradient(135deg,#a6f0e7,#65c8c0)','linear-gradient(135deg,#fff0a1,#efbf54)'][i]}"><b>${v}</b><div class="faces"><span class="face" style="background:#35204d">U</span><span class="face" style="background:#222b38">N</span><span class="face" style="background:#b57b9c">A</span></div><span>SONORA DAILY MIX ${i+1}</span></div><div class="daily-copy">Senin için seçilen günlük müzikler</div></div>`).join('');
+  }
+  function renderDiscover() {
+    $('categories').innerHTML=categories.map(c=>`<button class="category" data-search-query="${escapeHtml(c[0])}"><span>${escapeHtml(c[0])}</span><span class="category-art ${c[2]}">${c[1]}</span></button>`).join('');
+    $('discoverMixes').innerHTML=mixes.map(m=>`<button class="mix-card" data-search-query="${escapeHtml(m.artist)}"><div class="mix-art ${m.art}"><span class="mix-label">${escapeHtml(m.mark)}</span><span class="play-float">▶</span></div><div class="mix-info"><strong>${escapeHtml(m.title)}</strong><small>${escapeHtml(m.desc)}</small></div></button>`).join('');
+  }
+  function folderCard(folder) {
+    const count=folder.trackIds?.length || 0;
+    const icon=folder.id==='downloads'?'⬇':folder.id==='favorites'?'♥':'♫';
+    return `<button class="folder-card ${openFolderId===folder.id?'active':''}" data-open-folder="${escapeHtml(folder.id)}"><span class="folder-icon">${icon}</span><strong>${escapeHtml(folder.name)}</strong><small>${count} kayıtlı parça</small></button>`;
+  }
+  function trackCard(track, mode='search') {
+    const artwork=safeImageUrl(track.artworkUrl100 || track.artworkUrl || '');
+    const coverHtml=artwork ? `<img class="cover-img" src="${escapeHtml(artwork.replace('100x100bb','300x300bb'))}" alt="" loading="lazy">` : cover(track.art || 'gradient-6',track.mark || '♪');
+    const id=escapeHtml(track.id);
+    const isLocal=track.source==='local';
+    const subtitle=isLocal ? 'Cihazında saklanıyor · çevrimdışı' : `${escapeHtml(track.artist || track.artistName || 'Bilinmeyen sanatçı')} · 30 sn önizleme`;
+    let action='';
+    if (mode==='folder') action=`<button class="mini-btn" data-remove-from-folder="${id}">Klasörden çıkar</button>`;
+    else if (mode==='offline') action=`<button class="mini-btn" data-delete-local="${id}">Cihazdan sil</button>`;
+    else action=`<button class="mini-btn" data-add-track="${id}">＋ Klasöre ekle</button>`;
+    return `<div class="result-card"><button class="result-row" data-play-track="${id}">${coverHtml}<span class="result-text"><strong>${escapeHtml(track.title || track.trackName)}</strong><small>${subtitle}</small></span><span aria-hidden="true">${isLocal?'▶':'♪'}</span></button><div class="track-actions">${action}<span class="source-tag">${isLocal?'Çevrimdışı hazır':(track.previewUrl?'Önizleme mevcut':'Önizleme yok')}</span></div></div>`;
+  }
+  function renderFolderGrid() {
+    $('folderGrid').innerHTML=folders.map(folderCard).join('');
+  }
+  function renderOfflineSongs() {
+    $('offlineSongs').innerHTML=localTracks.length
+      ? localTracks.map(t=>trackCard(t,'offline')).join('')
+      : '<div class="empty-state compact"><strong>Henüz çevrimdışı şarkı yok</strong>Cihazından ses dosyası ekle veya izinli doğrudan ses dosyası bağlantısını indir.</div>';
+  }
+  function renderFolderSongs(folderId) {
+    const folder=folders.find(f=>f.id===folderId);
+    if(!folder) return;
+    const tracks=(folder.trackIds||[]).map(getTrackById).filter(Boolean);
+    $('folderTitle').textContent=folder.name;
+    $('folderSongs').innerHTML=tracks.length ? tracks.map(t=>trackCard(t,'folder')).join('') : '<div class="empty-state compact"><strong>Bu klasör boş</strong>Arama sonuçlarından parça ekleyebilir veya cihazından müzik yükleyebilirsin.</div>';
+  }
+  function renderLibrary() {
+    updateFolderSelects(); renderFolderGrid(); renderOfflineSongs();
+    if(openFolderId && folders.some(f=>f.id===openFolderId)) renderFolderSongs(openFolderId);
+  }
+  function openFolder(folderId) {
+    openFolderId=folderId;
+    $('folderContent').hidden=false;
+    renderFolderGrid(); renderFolderSongs(folderId);
+    $('folderContent').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+  function closeFolder() {
+    openFolderId=null; $('folderContent').hidden=true; renderFolderGrid();
+  }
+  function createFolder() {
+    const name=prompt('Yeni klasörün adı:');
+    if(!name || !name.trim()) return;
+    const clean=name.trim().slice(0,40);
+    if(folders.some(f=>f.name.toLocaleLowerCase('tr')===clean.toLocaleLowerCase('tr'))) return showToast('Bu isimde bir klasör zaten var.');
+    folders.push({id:`folder-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name:clean,trackIds:[]});
+    saveFolders(); renderLibrary(); showToast(`“${clean}” klasörü oluşturuldu.`);
+  }
+  async function addTrackToFolder(trackId) {
+    const folderId=$('targetFolderSelect')?.value || $('importFolderSelect')?.value || 'downloads';
+    const folder=folders.find(f=>f.id===folderId); const track=getTrackById(trackId);
+    if(!folder || !track) return showToast('Parça bulunamadı.');
+    folder.trackIds=folder.trackIds||[];
+    if(!folder.trackIds.includes(trackId)) folder.trackIds.push(trackId);
+    if(track.source==='local') {
+      track.folderIds=Array.from(new Set([...(track.folderIds||[]),folderId]));
+      try { await dbPut(track); localTracks=localTracks.map(t=>t.id===track.id?track:t); }
+      catch { showToast('Parça klasöre kaydedilemedi.'); return; }
+    } else {
+      const stored={id:track.id,title:track.title||track.trackName,artist:track.artist||track.artistName,artworkUrl100:track.artworkUrl100,previewUrl:track.previewUrl,trackTimeMillis:track.trackTimeMillis,source:'catalog'};
+      if(!savedCatalogTracks.some(t=>t.id===stored.id)) savedCatalogTracks.push(stored);
+      saveCatalogTracks();
+    }
+    saveFolders(); renderLibrary(); showToast(`“${folder.name}” klasörüne eklendi.`);
+  }
+  function removeTrackFromFolder(trackId) {
+    if(!openFolderId) return;
+    const folder=folders.find(f=>f.id===openFolderId); if(!folder) return;
+    folder.trackIds=(folder.trackIds||[]).filter(id=>id!==trackId);
+    if(trackId.startsWith('local-')) {
+      const local=localTracks.find(t=>t.id===trackId);
+      if(local) { local.folderIds=(local.folderIds||[]).filter(id=>id!==openFolderId); dbPut(local).catch(()=>{}); }
+    }
+    saveFolders(); renderLibrary(); showToast('Parça klasörden çıkarıldı.');
+  }
+  async function deleteLocalTrack(trackId) {
+    const track=localTracks.find(t=>t.id===trackId); if(!track) return;
+    if(currentSong?.id===trackId) { audioEl.pause(); audioEl.removeAttribute('src'); currentSong=null; isPlaying=false; updatePlayerState(); }
+    try { await dbDelete(trackId); }
+    catch { return showToast('Dosya silinemedi.'); }
+    localTracks=localTracks.filter(t=>t.id!==trackId);
+    folders.forEach(f=>f.trackIds=(f.trackIds||[]).filter(id=>id!==trackId));
+    saveFolders(); renderLibrary(); showToast('Çevrimdışı dosya cihazdan silindi.');
+  }
+  async function importAudioFiles(fileList) {
+    const files=Array.from(fileList||[]); if(!files.length) return;
+    const folderId=$('importFolderSelect').value || 'downloads';
+    const folder=folders.find(f=>f.id===folderId) || folders[0];
+    const status=$('downloadStatus'); status.hidden=false;
+    $('downloadStatusText').textContent='Dosyalar kitaplığa kaydediliyor…';
+    $('downloadPercent').textContent='0%'; $('downloadMeterFill').style.width='0%';
+    $('pickFilesBtn').disabled=true;
+    let done=0, skipped=0;
+    try {
+      for(const file of files) {
+        const looksAudio=(file.type||'').startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|flac|opus|aiff|wma)$/i.test(file.name);
+        if(!looksAudio) { skipped++; continue; }
+        const id=`local-${Date.now()}-${Math.random().toString(36).slice(2,9)}`;
+        const title=file.name.replace(/\.[^.]+$/,'');
+        const record={id,title,artist:'Cihazdan eklenen',source:'local',blob:file,mimeType:file.type||'audio/mpeg',size:file.size,folderIds:[folder.id],art:'gradient-6',mark:'♫',createdAt:Date.now()};
+        await dbPut(record);
+        folder.trackIds=folder.trackIds||[]; folder.trackIds.push(id);
+        done++;
+        const percent=Math.round(((done+skipped)/files.length)*100);
+        $('downloadPercent').textContent=`${percent}%`; $('downloadMeterFill').style.width=`${percent}%`;
+      }
+      saveFolders(); await loadLocalTracks();
+      $('downloadStatusText').textContent='Dosyalar çevrimdışı kitaplığa kaydedildi.';
+      showToast(indexedDbAvailable ? `${done} ses dosyası çevrimdışı kullanıma hazır.${skipped?` ${skipped} dosya atlandı.`:''}` : `${done} dosya bu oturumda hazır. Kalıcı çevrimdışı kayıt için siteyi GitHub Pages HTTPS adresinden aç.`);
+    } catch(err) {
+      $('downloadStatusText').textContent='Kayıt tamamlanamadı.';
+      showToast(err.message || 'Depolama alanı yetersiz olabilir.');
+    } finally { $('pickFilesBtn').disabled=false; }
+  }
+  function setDownloadProgress(loaded,total,label) {
+    $('downloadStatus').hidden=false;
+    $('downloadStatusText').textContent=label;
+    const pct=total>0?Math.min(100,Math.round(loaded/total*100)):0;
+    $('downloadPercent').textContent=total>0?`${pct}%`:`${(loaded/1048576).toFixed(1)} MB`;
+    $('downloadMeterFill').style.width=total>0?`${pct}%`:'35%';
+  }
+  async function downloadAuthorizedAudio() {
+    const raw=$('downloadUrlInput').value.trim();
+    if(!raw) return showToast('Önce ses dosyasının bağlantısını gir.');
+    let url;
+    try { url=new URL(raw); } catch { return showToast('Geçerli bir bağlantı gir.'); }
+    if(url.protocol!=='https:') return showToast('Güvenli https bağlantısı kullan.');
+    const btn=$('downloadUrlBtn'); btn.disabled=true;
+    $('downloadMeterFill').style.width='0%'; setDownloadProgress(0,0,'Bağlantı kontrol ediliyor…');
+    try {
+      const response=await fetch(url.href);
+      if(!response.ok) throw new Error(`Sunucu ${response.status} yanıtı verdi.`);
+      const contentType=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+      const extensionOk=/\.(mp3|m4a|aac|wav|ogg|flac|opus|aiff|wma)(\?|$)/i.test(url.href);
+      if(!contentType.startsWith('audio/') && contentType!=='application/octet-stream' && !extensionOk)
+        throw new Error('Bağlantı doğrudan bir ses dosyası gibi görünmüyor.');
+      const total=Number(response.headers.get('content-length'))||0;
+      let blob;
+      if(response.body?.getReader) {
+        const reader=response.body.getReader(); const chunks=[]; let loaded=0;
+        while(true) {
+          const {done,value}=await reader.read(); if(done) break;
+          chunks.push(value); loaded+=value.byteLength; setDownloadProgress(loaded,total,'Ses dosyası indiriliyor…');
+        }
+        blob=new Blob(chunks,{type:contentType.startsWith('audio/')?contentType:'audio/mpeg'});
+      } else {
+        blob=await response.blob(); setDownloadProgress(blob.size,blob.size,'Ses dosyası indiriliyor…');
+      }
+      if(!blob.size) throw new Error('İndirilen dosya boş.');
+      const folderId=$('importFolderSelect').value || 'downloads';
+      const folder=folders.find(f=>f.id===folderId)||folders[0];
+      const pathName=decodeURIComponent(url.pathname.split('/').pop()||'İndirilen müzik');
+      const title=$('downloadNameInput').value.trim() || pathName.replace(/\.[^.]+$/,'') || 'İndirilen müzik';
+      const id=`local-${Date.now()}-${Math.random().toString(36).slice(2,9)}`;
+      const record={id,title,artist:'Çevrimdışı indirme',source:'local',blob,mimeType:blob.type||'audio/mpeg',size:blob.size,folderIds:[folder.id],art:'gradient-6',mark:'♫',createdAt:Date.now()};
+      await dbPut(record); folder.trackIds.push(id); saveFolders();
+      await loadLocalTracks();
+      $('downloadUrlInput').value=''; $('downloadNameInput').value='';
+      $('downloadStatusText').textContent='İndirme tamamlandı · çevrimdışı dinlemeye hazır';
+      $('downloadPercent').textContent='100%'; $('downloadMeterFill').style.width='100%';
+      showToast(indexedDbAvailable ? 'Şarkı çevrimdışı kitaplığa kaydedildi.' : 'Şarkı bu oturumda hazır. Kalıcı kayıt için siteyi HTTPS üzerinden aç.');
+    } catch(err) {
+      $('downloadStatusText').textContent='İndirme başarısız.';
+      $('downloadPercent').textContent='—';
+      showToast(`${err.message || 'İndirme başarısız.'} Sunucu CORS izni vermiyor olabilir; dosyayı cihazından eklemeyi dene.`);
+    } finally { btn.disabled=false; }
+  }
+
+  function appleTrackToSonora(item) {
+    return {
+      id:`apple-${item.trackId}`, source:'catalog', title:item.trackName || 'Bilinmeyen parça',
+      artist:item.artistName || 'Bilinmeyen sanatçı', artworkUrl100:item.artworkUrl100 || '',
+      previewUrl:safeImageUrl(item.previewUrl || ''), trackTimeMillis:item.trackTimeMillis || 0,
+      collectionName:item.collectionName || '', primaryGenreName:item.primaryGenreName || ''
+    };
+  }
+  async function fetchCatalogSongs(query, signal) {
+    const requests=CATALOG_REGIONS.map(async country=>{
+      const params=new URLSearchParams({term:query,entity:'song',limit:'25',country,media:'music'});
+      const response=await fetch(`https://itunes.apple.com/search?${params.toString()}`,{signal,mode:'cors'});
+      if(!response.ok) throw new Error(`Müzik kataloğu ${country} için yanıt vermedi.`);
+      const data=await response.json(); return (data.results||[]).map(appleTrackToSonora);
+    });
+    const settled=await Promise.allSettled(requests);
+    const merged=[]; const seen=new Set();
+    settled.forEach(result=>{
+      if(result.status!=='fulfilled') return;
+      result.value.forEach(track=>{ if(!seen.has(track.id)){seen.add(track.id);merged.push(track);} });
+    });
+    return {tracks:merged,successful:settled.filter(r=>r.status==='fulfilled').length};
+  }
+  function renderTrackList(tracks, filter='all', query='') {
+    if(filter==='artist') {
+      const seen=new Set(); tracks=tracks.filter(t=>{const key=(t.artist||'').toLowerCase();if(seen.has(key))return false;seen.add(key);return true;});
+    }
+    const q=(query||'').toLocaleLowerCase('tr');
+    const localMatches=localTracks.filter(t=>`${t.title} ${t.artist}`.toLocaleLowerCase('tr').includes(q) && !tracks.some(x=>x.id===t.id));
+    const combined=[...localMatches,...tracks];
+    $('searchResults').innerHTML=combined.length?combined.map(t=>trackCard(t,'search')).join(''):'<div class="empty-state"><strong>Sonuç bulunamadı</strong>Başka bir şarkı veya sanatçı adı dene.</div>';
+  }
+  async function runSearch(query) {
+    const q=query.trim();
+    const thisSeq=++searchSequence;
+    if(searchAbortController) searchAbortController.abort();
+    if(!q) {
+      const localMatches=localTracks.slice(0,12);
+      $('searchResults').innerHTML=localMatches.length?'<div class="search-note" style="grid-column:1/-1">Çevrimdışı kitaplığındaki parçalar</div>'+localMatches.map(t=>trackCard(t,'search')).join(''):'<div class="empty-state"><strong>Aramaya başla</strong>Yukarıdaki kutuya şarkı veya sanatçı adı yaz.</div>';
+      return;
+    }
+    if(q.length<2) { $('searchResults').innerHTML='<div class="empty-state compact">Aramak için en az 2 karakter yaz.</div>'; return; }
+    if(!navigator.onLine) {
+      const local=localTracks.filter(t=>`${t.title} ${t.artist}`.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')));
+      $('searchResults').innerHTML=local.length?local.map(t=>trackCard(t,'search')).join(''):'<div class="empty-state"><strong>İnternet bağlantısı yok</strong>Çevrimdışı yalnızca cihazında saklanan şarkıları arayabilirsin.</div>';
+      return;
+    }
+    $('searchResults').innerHTML='<div class="empty-state compact"><strong>Dünya kataloğu aranıyor…</strong>Birden fazla ülke mağazası kontrol ediliyor.</div>';
+    searchAbortController=new AbortController();
+    try {
+      const {tracks,successful}=await fetchCatalogSongs(q,searchAbortController.signal);
+      if(thisSeq!==searchSequence) return;
+      catalogResults=tracks;
+      const filtered=searchFilter==='artist'?tracks.filter(t=>t.artist.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr'))):tracks;
+      if(searchFilter==='playlist') {
+        const matches=folders.filter(f=>f.name.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')));
+        $('searchResults').innerHTML=matches.length?matches.map(folderCard).join(''):'<div class="empty-state"><strong>Klasör bulunamadı</strong>Kitaplık bölümünden yeni klasör oluşturabilirsin.</div>';
+      } else {
+        renderTrackList(filtered,searchFilter,q);
+        const note=document.createElement('p'); note.className='search-note'; note.style.gridColumn='1/-1';
+        note.textContent=`${tracks.length} sonuç bulundu · ${successful}/${CATALOG_REGIONS.length} ülke kataloğuna erişildi. Sonuçlar tüm dünyadaki her şarkıyı garanti etmez.`;
+        $('searchResults').appendChild(note);
+      }
+    } catch(err) {
+      if(err.name==='AbortError' || thisSeq!==searchSequence) return;
+      $('searchResults').innerHTML='<div class="empty-state"><strong>Çevrimiçi arama yapılamadı</strong>Bağlantını kontrol et veya cihazında kayıtlı şarkılardan dinle. GitHub Pages sayfasını https üzerinden açtığından emin ol.</div>';
+    }
+  }
+  function navigate(view) {
+    document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===`view-${view}`));
+    document.querySelectorAll('.nav-btn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+    $('pageTitle').textContent=({home:'Ana sayfa',discover:'Keşfet',library:'Kitaplığın',search:'Ara'})[view]||'Sonora';
+    if(view==='search') { updateFolderSelects(); clearTimeout(searchTimer); runSearch($('globalSearch').value); }
+    if(view==='library') renderLibrary();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function updatePlayerState() {
+    $('playIcon').innerHTML=isPlaying?'<path d="M7 5h4v14H7zM14 5h4v14h-4z"/>':'<path d="m8 5 11 7-11 7z"/>';
+    $('playBtn').title=isPlaying?'Duraklat':'Oynat';
+    $('playerLike').textContent=(currentSong && folders.find(f=>f.id==='favorites')?.trackIds.includes(currentSong.id))?'♥':'♡';
+    $('playerLike').classList.toggle('liked',$('playerLike').textContent==='♥');
+  }
+  function updateProgress() {
+    const duration=Number.isFinite(audioEl.duration)&&audioEl.duration>0?audioEl.duration:currentDuration;
+    const time=Number.isFinite(audioEl.currentTime)?audioEl.currentTime:0;
+    $('elapsed').textContent=formatTime(time);
+    $('duration').textContent=formatTime(duration);
+    $('progressFill').style.width=duration?`${Math.min(100,time/duration*100)}%`:'0%';
+  }
+  async function playTrack(track, queue=null) {
+    if(!track) return;
+    let src='';
+    if(track.source==='local' && track.blob) {
+      if(currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+      currentObjectUrl=URL.createObjectURL(track.blob); src=currentObjectUrl;
+    } else if(track.previewUrl) src=track.previewUrl;
+    else { showToast('Bu parça için çevrimiçi önizleme sunulmuyor.'); return; }
+    currentSong=track;
+    currentQueue=queue || [track];
+    currentQueueIndex=Math.max(0,currentQueue.findIndex(t=>t.id===track.id));
+    currentDuration=track.source==='local'?(track.duration||0):(track.trackTimeMillis?track.trackTimeMillis/1000:30);
+    $('playerTitle').textContent=track.title || track.trackName || 'Bilinmeyen parça';
+    $('playerArtist').textContent=track.source==='local'?(track.artist||'Cihazından'):`${track.artist||track.artistName||''} · önizleme`;
+    const artwork=safeImageUrl(track.artworkUrl100||'');
+    $('playerCover').className=`cover ${track.art||'gradient-6'}`;
+    $('playerCover').innerHTML=artwork?`<img src="${escapeHtml(artwork)}" alt="" style="width:100%;height:100%;object-fit:cover">`:`<em>${escapeHtml(track.mark||'♫')}</em>`;
+    audioEl.pause(); audioEl.src=src; audioEl.load();
+    updatePlayerState(); updateProgress();
+    try { await audioEl.play(); }
+    catch { isPlaying=false; updatePlayerState(); showToast('Oynatma başlatılamadı. Dosya biçimini veya bağlantıyı kontrol et.'); }
+  }
+  function togglePlay() {
+    if(!audioEl.src) { showToast('Önce aramadan bir şarkı seç veya cihazından müzik ekle.'); return; }
+    if(audioEl.paused) audioEl.play().catch(()=>showToast('Bu ses dosyası oynatılamadı.'));
+    else audioEl.pause();
+  }
+  function playNext(delta) {
+    if(!currentQueue.length) return;
+    const nextIndex=(currentQueueIndex+delta+currentQueue.length)%currentQueue.length;
+    playTrack(currentQueue[nextIndex],currentQueue);
+  }
+  async function toggleLike() {
+    if(!currentSong) return;
+    const fav=folders.find(f=>f.id==='favorites'); if(!fav) return;
+    fav.trackIds=fav.trackIds||[];
+    if(fav.trackIds.includes(currentSong.id)) fav.trackIds=fav.trackIds.filter(id=>id!==currentSong.id);
+    else {
+      if(currentSong.source!=='local' && !savedCatalogTracks.some(t=>t.id===currentSong.id)) {
+        savedCatalogTracks.push({id:currentSong.id,title:currentSong.title,artist:currentSong.artist,artworkUrl100:currentSong.artworkUrl100,previewUrl:currentSong.previewUrl,source:'catalog'}); saveCatalogTracks();
+      }
+      fav.trackIds.push(currentSong.id);
+    }
+    saveFolders(); updatePlayerState(); showToast(fav.trackIds.includes(currentSong.id)?'Beğenilenlere eklendi':'Beğenilenlerden çıkarıldı');
+  }
+  function searchFor(query) {
+    $('globalSearch').value=query; navigate('search');
+  }
+
+  document.addEventListener('click',async e=>{
+    const nav=e.target.closest('[data-view]'); if(nav){navigate(nav.dataset.view);return;}
+    const go=e.target.closest('[data-go]'); if(go){navigate(go.dataset.go);return;}
+    const homeQuery=e.target.closest('[data-home-query]'); if(homeQuery){searchFor(homeQuery.dataset.homeQuery);return;}
+    const queryBtn=e.target.closest('[data-search-query]'); if(queryBtn){searchFor(queryBtn.dataset.searchQuery);return;}
+    const artist=e.target.closest('[data-artist]'); if(artist){searchFor(artist.dataset.artist);return;}
+    const play=e.target.closest('[data-play-track]'); if(play){const track=getTrackById(play.dataset.playTrack);const visible=currentQueueForScreen();await playTrack(track,visible.length?visible:[track]);return;}
+    const add=e.target.closest('[data-add-track]'); if(add){await addTrackToFolder(add.dataset.addTrack);return;}
+    const open=e.target.closest('[data-open-folder]'); if(open){if(!$('view-library').classList.contains('active')) navigate('library');openFolder(open.dataset.openFolder);return;}
+    const remove=e.target.closest('[data-remove-from-folder]'); if(remove){removeTrackFromFolder(remove.dataset.removeFromFolder);return;}
+    const del=e.target.closest('[data-delete-local]'); if(del){await deleteLocalTrack(del.dataset.deleteLocal);return;}
+    const lib=e.target.closest('[data-library-filter]'); if(lib){return;}
+    const sf=e.target.closest('[data-search-filter]'); if(sf){searchFilter=sf.dataset.searchFilter;document.querySelectorAll('[data-search-filter]').forEach(b=>b.classList.toggle('active',b===sf));runSearch($('globalSearch').value);return;}
+    const pl=e.target.closest('[data-playlist]'); if(pl){showToast('Bu örnek kartı oynatmak için arama bölümünden gerçek bir parça bul.');return;}
+  });
+  function currentQueueForScreen() {
+    const folderTracks=openFolderId?((folders.find(f=>f.id===openFolderId)?.trackIds||[]).map(getTrackById).filter(Boolean)):[];
+    if(folderTracks.length) return folderTracks;
+    if(catalogResults.length) return catalogResults;
+    return localTracks;
+  }
+  $('globalSearch').addEventListener('focus',()=>{if(!$('view-search').classList.contains('active'))navigate('search');});
+  $('globalSearch').addEventListener('input',e=>{clearTimeout(searchTimer);const q=e.target.value;searchTimer=setTimeout(()=>runSearch(q),450);});
+  $('playBtn').addEventListener('click',togglePlay);
+  $('nextBtn').addEventListener('click',()=>playNext(1)); $('prevBtn').addEventListener('click',()=>playNext(-1));
+  $('playerLike').addEventListener('click',toggleLike);
+  $('shuffleBtn').addEventListener('click',()=>{
+    const queue=currentQueueForScreen(); if(queue.length){const track=queue[Math.floor(Math.random()*queue.length)];playTrack(track,queue);} else showToast('Karıştırmak için önce müzik ekle.');
+  });
+  $('repeatBtn').addEventListener('click',e=>{e.currentTarget.style.color=e.currentTarget.style.color==='rgb(197, 139, 255)'?'':'rgb(197, 139, 255)';audioEl.loop=!audioEl.loop;showToast(audioEl.loop?'Tekrar açık':'Tekrar kapalı');});
+  $('progressBar').addEventListener('click',e=>{if(!Number.isFinite(audioEl.duration)||!audioEl.duration)return;const r=e.currentTarget.getBoundingClientRect();audioEl.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*audioEl.duration;});
+  document.querySelector('.volume')?.addEventListener('input',e=>audioEl.volume=Number(e.target.value)/100);
+  audioEl.volume=.72;
+  audioEl.addEventListener('play',()=>{isPlaying=true;updatePlayerState();});
+  audioEl.addEventListener('pause',()=>{isPlaying=false;updatePlayerState();});
+  audioEl.addEventListener('timeupdate',updateProgress);
+  audioEl.addEventListener('loadedmetadata',()=>{if(Number.isFinite(audioEl.duration))currentDuration=audioEl.duration;updateProgress();});
+  audioEl.addEventListener('ended',()=>{if(audioEl.loop)return;if(currentQueue.length>1)playNext(1);else{isPlaying=false;updatePlayerState();}});
+  $('createFolderBtn').addEventListener('click',createFolder);
+  $('pickFilesBtn').addEventListener('click',()=>$('audioFilesInput').click());
+  $('audioFilesInput').addEventListener('change',e=>{importAudioFiles(e.target.files);e.target.value='';});
+  $('downloadUrlBtn').addEventListener('click',downloadAuthorizedAudio);
+  $('showAllFoldersBtn').addEventListener('click',closeFolder);
+  $('closeFolderBtn').addEventListener('click',closeFolder);
+  $('premiumBtn').addEventListener('click',()=>showToast('Premium üyelik demo sürümünde etkin değil.'));
+  window.addEventListener('online',()=>showToast('İnternet bağlantısı geri geldi.'));
+  window.addEventListener('offline',()=>showToast('Çevrimdışı mod: yalnızca kaydedilmiş ses dosyaları çalar.'));
+
+  renderHome(); renderDiscover(); renderLibrary();
+  loadLocalTracks();
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  }
+</script>
+</body>
+</html>
