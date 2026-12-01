@@ -270,6 +270,9 @@
     .offline-badge { color:#8ce2b1; font-size:10px; white-space:nowrap; }
     .search-note { margin:10px 0 0; color:var(--muted); font-size:11px; line-height:1.5; }
     .search-note a { color:#d2a3ff; }
+    .bulk-download-btn { white-space:nowrap; padding:9px 13px; font-size:11px; }
+    .bulk-download-status { margin:0 0 12px; }
+    @media(max-width:620px) { .bulk-download-btn { font-size:10px; padding:8px 9px; } .section-head:has(.bulk-download-btn) { align-items:flex-start; } }
     .empty-state.compact { padding:32px 12px; font-size:12px; }
     .player .progress { cursor:pointer; }
     @media(max-width:760px) { .download-form { grid-template-columns:1fr; } .track-actions { padding-left:10px; } }
@@ -364,11 +367,15 @@
 
         <section class="view" id="view-search">
           <section class="section">
-            <div class="section-head"><div><h2>Dünya müzik kataloğunda ara</h2><p>Şarkı veya sanatçı adı yaz; bulunan parçaların sunulan önizlemelerini dinle</p></div></div>
+            <div class="section-head"><div><h2>Dünya müzik kataloğunda ara</h2><p>Şarkı veya sanatçı ara; tam parça süresini ve dinleme seçeneğini gör</p></div><button class="action-btn bulk-download-btn" id="downloadAllSearchBtn" type="button">⬇ Bütün şarkıları indir</button></div>
             <div class="library-tools" id="searchChips"><button class="chip active" data-search-filter="all">Tümü</button><button class="chip" data-search-filter="song">Şarkılar</button><button class="chip" data-search-filter="artist">Sanatçılar</button><button class="chip" data-search-filter="playlist">Klasörler</button>
               <select class="target-folder-select" id="targetFolderSelect" aria-label="Şarkıyı eklenecek klasör"></select>
             </div>
-            <p class="search-note">Arama, farklı ülke mağazalarındaki Apple/iTunes müzik kataloğunu sorgular. Katalog tüm dünyadaki her şarkıyı kapsamaz; bazı parçalar yalnızca kısa önizleme sunar. Önizlemeler çevrimdışı indirilemez.</p>
+            <p class="search-note">Arama Apple/iTunes kataloğunu kullanır. Kartta şarkının orijinal toplam süresi gösterilebilir; bu uygulamanın içindeki önizleme ise en fazla yaklaşık 30 saniyedir. Tam sürüm varsa resmî mağaza sayfasından açılır. Çevrimdışı indirme yalnızca açıkça indirme izni olan tam ses dosyalarında kullanılabilir.</p>
+            <div class="download-status bulk-download-status" id="bulkDownloadStatus" hidden>
+              <div class="download-status-line"><span id="bulkDownloadText">İndirme hazırlanıyor…</span><strong id="bulkDownloadPercent">0%</strong></div>
+              <div class="download-meter"><span id="bulkDownloadFill"></span></div>
+            </div>
             <div class="search-results" id="searchResults"><div class="empty-state"><strong>Aramaya başla</strong>Yukarıdaki kutuya şarkı veya sanatçı adı yaz.</div></div>
           </section>
         </section>
@@ -458,6 +465,10 @@
   }
   function safeImageUrl(url) {
     try { const u = new URL(url); return ['https:','http:'].includes(u.protocol) ? u.href : ''; }
+    catch { return ''; }
+  }
+  function safeExternalUrl(url) {
+    try { const u = new URL(url); return u.protocol === 'https:' ? u.href : ''; }
     catch { return ''; }
   }
   function cover(art, mark, extra='') { return `<div class="cover ${escapeHtml(art || 'gradient-6')} ${extra}"><em>${escapeHtml(mark || '♪')}</em></div>`; }
@@ -596,12 +607,18 @@
     const coverHtml=artwork ? `<img class="cover-img" src="${escapeHtml(artwork.replace('100x100bb','300x300bb'))}" alt="" loading="lazy">` : cover(track.art || 'gradient-6',track.mark || '♪');
     const id=escapeHtml(track.id);
     const isLocal=track.source==='local';
-    const subtitle=isLocal ? 'Cihazında saklanıyor · çevrimdışı' : `${escapeHtml(track.artist || track.artistName || 'Bilinmeyen sanatçı')} · 30 sn önizleme`;
+    const totalDuration=track.trackTimeMillis ? formatTime(track.trackTimeMillis/1000) : '';
+    const subtitle=isLocal
+      ? 'Cihazında saklanıyor · çevrimdışı'
+      : `${escapeHtml(track.artist || track.artistName || 'Bilinmeyen sanatçı')}${totalDuration ? ` · tam parça ${totalDuration}` : ''} · 30 sn önizleme`;
     let action='';
     if (mode==='folder') action=`<button class="mini-btn" data-remove-from-folder="${id}">Klasörden çıkar</button>`;
     else if (mode==='offline') action=`<button class="mini-btn" data-delete-local="${id}">Cihazdan sil</button>`;
     else action=`<button class="mini-btn" data-add-track="${id}">＋ Klasöre ekle</button>`;
-    return `<div class="result-card"><button class="result-row" data-play-track="${id}">${coverHtml}<span class="result-text"><strong>${escapeHtml(track.title || track.trackName)}</strong><small>${subtitle}</small></span><span aria-hidden="true">${isLocal?'▶':'♪'}</span></button><div class="track-actions">${action}<span class="source-tag">${isLocal?'Çevrimdışı hazır':(track.previewUrl?'Önizleme mevcut':'Önizleme yok')}</span></div></div>`;
+    const officialUrl=safeExternalUrl(track.trackViewUrl || '');
+    const officialButton=(!isLocal && officialUrl) ? `<button class="mini-btn" data-open-official="${id}">Tam sürümü aç</button>` : '';
+    const sourceLabel=isLocal?'Çevrimdışı hazır':(track.previewUrl?'30 sn önizleme':'Önizleme yok');
+    return `<div class="result-card"><button class="result-row" data-play-track="${id}">${coverHtml}<span class="result-text"><strong>${escapeHtml(track.title || track.trackName)}</strong><small>${subtitle}</small></span><span aria-hidden="true">${isLocal?'▶':'♪'}</span></button><div class="track-actions">${action}${officialButton}<span class="source-tag">${sourceLabel}</span></div></div>`;
   }
   function renderFolderGrid() {
     $('folderGrid').innerHTML=folders.map(folderCard).join('');
@@ -650,7 +667,7 @@
       try { await dbPut(track); localTracks=localTracks.map(t=>t.id===track.id?track:t); }
       catch { showToast('Parça klasöre kaydedilemedi.'); return; }
     } else {
-      const stored={id:track.id,title:track.title||track.trackName,artist:track.artist||track.artistName,artworkUrl100:track.artworkUrl100,previewUrl:track.previewUrl,trackTimeMillis:track.trackTimeMillis,source:'catalog'};
+      const stored={id:track.id,title:track.title||track.trackName,artist:track.artist||track.artistName,artworkUrl100:track.artworkUrl100,previewUrl:track.previewUrl,trackViewUrl:track.trackViewUrl,trackTimeMillis:track.trackTimeMillis,fullAudioUrl:track.fullAudioUrl||'',downloadUrl:track.downloadUrl||'',downloadAllowed:track.downloadAllowed===true,source:'catalog'};
       if(!savedCatalogTracks.some(t=>t.id===stored.id)) savedCatalogTracks.push(stored);
       saveCatalogTracks();
     }
@@ -759,11 +776,75 @@
     } finally { btn.disabled=false; }
   }
 
+  function updateBulkDownloadProgress(done,total,label) {
+    const pct=total?Math.round(done/total*100):0;
+    $('bulkDownloadStatus').hidden=false;
+    $('bulkDownloadText').textContent=label;
+    $('bulkDownloadPercent').textContent=`${pct}%`;
+    $('bulkDownloadFill').style.width=`${pct}%`;
+  }
+  async function downloadAllSearchResults() {
+    const button=$('downloadAllSearchBtn');
+    const candidates=catalogResults.filter(track =>
+      track.downloadAllowed===true && safeExternalUrl(track.fullAudioUrl || track.downloadUrl)
+    );
+    if(!catalogResults.length) return showToast('Önce şarkı ara; indirilecek sonuç bulunamadı.');
+    if(!candidates.length) {
+      $('bulkDownloadStatus').hidden=false;
+      $('bulkDownloadText').textContent='Bu katalog tam ses dosyası indirme bağlantısı vermiyor.';
+      $('bulkDownloadPercent').textContent='0%';
+      $('bulkDownloadFill').style.width='0%';
+      return showToast('Apple/iTunes burada 30 saniyelik önizleme sunuyor. Tam sürüm için karttaki “Tam sürümü aç” düğmesini kullan; çevrimdışı indirme lisanslı tam ses dosyası gerektirir.');
+    }
+    const folderId=$('targetFolderSelect').value || 'downloads';
+    const folder=folders.find(f=>f.id===folderId) || folders[0];
+    button.disabled=true;
+    let done=0, failed=0;
+    updateBulkDownloadProgress(0,candidates.length,'Tam sürümler indiriliyor…');
+    try {
+      for(const track of candidates) {
+        const url=safeExternalUrl(track.fullAudioUrl || track.downloadUrl);
+        try {
+          const response=await fetch(url,{mode:'cors'});
+          if(!response.ok) throw new Error(`Sunucu ${response.status} yanıtı verdi.`);
+          const type=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+          const extensionOk=/\.(mp3|m4a|aac|wav|ogg|flac|opus|aiff|wma)(\?|$)/i.test(url);
+          if(!type.startsWith('audio/') && type!=='application/octet-stream' && !extensionOk)
+            throw new Error('Bağlantı doğrudan ses dosyası değil.');
+          const blob=await response.blob();
+          if(!blob.size) throw new Error('Ses dosyası boş.');
+          const record={
+            id:`local-${Date.now()}-${Math.random().toString(36).slice(2,9)}`,
+            title:track.title || 'İndirilen müzik', artist:track.artist || 'Bilinmeyen sanatçı',
+            source:'local', blob, mimeType:blob.type || type || 'audio/mpeg', size:blob.size,
+            duration:track.trackTimeMillis ? track.trackTimeMillis/1000 : 0,
+            folderIds:[folder.id], sourceTrackId:track.id, art:'gradient-6', mark:'♫', createdAt:Date.now()
+          };
+          await dbPut(record);
+          folder.trackIds=folder.trackIds||[]; folder.trackIds.push(record.id);
+          localTracks.push(record); done++;
+        } catch(err) {
+          failed++;
+        }
+        updateBulkDownloadProgress(done+failed,candidates.length,`İndiriliyor… ${done} başarılı, ${failed} başarısız`);
+      }
+      saveFolders();
+      await loadLocalTracks();
+      $('bulkDownloadText').textContent=`Tamamlandı · ${done} indirildi${failed?`, ${failed} başarısız`:''}`;
+      $('bulkDownloadPercent').textContent='100%';
+      $('bulkDownloadFill').style.width='100%';
+      showToast(`${done} tam parça çevrimdışı kitaplığa kaydedildi.${failed?` ${failed} parça indirilemedi.`:''}`);
+    } finally {
+      button.disabled=false;
+    }
+  }
+
   function appleTrackToSonora(item) {
     return {
       id:`apple-${item.trackId}`, source:'catalog', title:item.trackName || 'Bilinmeyen parça',
       artist:item.artistName || 'Bilinmeyen sanatçı', artworkUrl100:item.artworkUrl100 || '',
-      previewUrl:safeImageUrl(item.previewUrl || ''), trackTimeMillis:item.trackTimeMillis || 0,
+      previewUrl:safeExternalUrl(item.previewUrl || ''), trackViewUrl:safeExternalUrl(item.trackViewUrl || ''),
+      trackTimeMillis:item.trackTimeMillis || 0, downloadAllowed:false,
       collectionName:item.collectionName || '', primaryGenreName:item.primaryGenreName || ''
     };
   }
@@ -854,14 +935,16 @@
     if(track.source==='local' && track.blob) {
       if(currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
       currentObjectUrl=URL.createObjectURL(track.blob); src=currentObjectUrl;
+    } else if(track.downloadAllowed===true && safeExternalUrl(track.fullAudioUrl || track.downloadUrl)) {
+      src=safeExternalUrl(track.fullAudioUrl || track.downloadUrl);
     } else if(track.previewUrl) src=track.previewUrl;
-    else { showToast('Bu parça için çevrimiçi önizleme sunulmuyor.'); return; }
+    else { showToast('Bu parça için oynatılabilir ses kaynağı sunulmuyor.'); return; }
     currentSong=track;
     currentQueue=queue || [track];
     currentQueueIndex=Math.max(0,currentQueue.findIndex(t=>t.id===track.id));
-    currentDuration=track.source==='local'?(track.duration||0):(track.trackTimeMillis?track.trackTimeMillis/1000:30);
+    currentDuration=track.source==='local'?(track.duration||0):(track.downloadAllowed===true && src!==track.previewUrl?0:30);
     $('playerTitle').textContent=track.title || track.trackName || 'Bilinmeyen parça';
-    $('playerArtist').textContent=track.source==='local'?(track.artist||'Cihazından'):`${track.artist||track.artistName||''} · önizleme`;
+    $('playerArtist').textContent=track.source==='local'?(track.artist||'Cihazından'):`${track.artist||track.artistName||''}${src===track.previewUrl?' · kısa önizleme':' · tam sürüm'}`;
     const artwork=safeImageUrl(track.artworkUrl100||'');
     $('playerCover').className=`cover ${track.art||'gradient-6'}`;
     $('playerCover').innerHTML=artwork?`<img src="${escapeHtml(artwork)}" alt="" style="width:100%;height:100%;object-fit:cover">`:`<em>${escapeHtml(track.mark||'♫')}</em>`;
@@ -887,7 +970,7 @@
     if(fav.trackIds.includes(currentSong.id)) fav.trackIds=fav.trackIds.filter(id=>id!==currentSong.id);
     else {
       if(currentSong.source!=='local' && !savedCatalogTracks.some(t=>t.id===currentSong.id)) {
-        savedCatalogTracks.push({id:currentSong.id,title:currentSong.title,artist:currentSong.artist,artworkUrl100:currentSong.artworkUrl100,previewUrl:currentSong.previewUrl,source:'catalog'}); saveCatalogTracks();
+        savedCatalogTracks.push({id:currentSong.id,title:currentSong.title,artist:currentSong.artist,artworkUrl100:currentSong.artworkUrl100,previewUrl:currentSong.previewUrl,trackViewUrl:currentSong.trackViewUrl,trackTimeMillis:currentSong.trackTimeMillis,fullAudioUrl:currentSong.fullAudioUrl||'',downloadUrl:currentSong.downloadUrl||'',downloadAllowed:currentSong.downloadAllowed===true,source:'catalog'}); saveCatalogTracks();
       }
       fav.trackIds.push(currentSong.id);
     }
@@ -905,6 +988,7 @@
     const artist=e.target.closest('[data-artist]'); if(artist){searchFor(artist.dataset.artist);return;}
     const play=e.target.closest('[data-play-track]'); if(play){const track=getTrackById(play.dataset.playTrack);const visible=currentQueueForScreen();await playTrack(track,visible.length?visible:[track]);return;}
     const add=e.target.closest('[data-add-track]'); if(add){await addTrackToFolder(add.dataset.addTrack);return;}
+    const official=e.target.closest('[data-open-official]'); if(official){const track=getTrackById(official.dataset.openOfficial);const url=safeExternalUrl(track?.trackViewUrl);if(url) window.open(url,'_blank','noopener');else showToast('Resmî mağaza bağlantısı bulunamadı.');return;}
     const open=e.target.closest('[data-open-folder]'); if(open){if(!$('view-library').classList.contains('active')) navigate('library');openFolder(open.dataset.openFolder);return;}
     const remove=e.target.closest('[data-remove-from-folder]'); if(remove){removeTrackFromFolder(remove.dataset.removeFromFolder);return;}
     const del=e.target.closest('[data-delete-local]'); if(del){await deleteLocalTrack(del.dataset.deleteLocal);return;}
@@ -939,6 +1023,7 @@
   $('pickFilesBtn').addEventListener('click',()=>$('audioFilesInput').click());
   $('audioFilesInput').addEventListener('change',e=>{importAudioFiles(e.target.files);e.target.value='';});
   $('downloadUrlBtn').addEventListener('click',downloadAuthorizedAudio);
+  $('downloadAllSearchBtn').addEventListener('click',downloadAllSearchResults);
   $('showAllFoldersBtn').addEventListener('click',closeFolder);
   $('closeFolderBtn').addEventListener('click',closeFolder);
   $('premiumBtn').addEventListener('click',()=>showToast('Premium üyelik demo sürümünde etkin değil.'));
